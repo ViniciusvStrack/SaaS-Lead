@@ -1,0 +1,61 @@
+import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
+import { describe, expect, it, vi } from "vitest";
+
+import { AuthController } from "../src/modules/auth/auth.controller.js";
+import { SessionService, InMemorySessionStore } from "../src/modules/auth/session.service.js";
+import { OrganizationsController } from "../src/modules/organizations/organizations.controller.js";
+
+const session = {
+  userId: "user-a",
+  organizationId: "org-a",
+  role: "OWNER" as const,
+  expiresAt: new Date("2026-12-01T00:00:00Z"),
+};
+
+describe("authenticated session contract", () => {
+  it("returns the session from the HttpOnly cookie", async () => {
+    const sessions = new SessionService(new InMemorySessionStore(), () => new Date("2026-11-24T00:00:00Z"));
+    const token = await sessions.create(session);
+    const controller = new AuthController({} as never, sessions);
+
+    await expect(controller.getSession(`other=value; saas_lead_session=${token}`)).resolves.toEqual(session);
+  });
+
+  it("rejects missing session instead of accepting identity headers", async () => {
+    const sessions = new SessionService(new InMemorySessionStore());
+    const controller = new AuthController({} as never, sessions);
+
+    await expect(controller.getSession("x-organization-id=org-a; x-user-id=user-a; x-role=OWNER")).rejects.toThrow(
+      new UnauthorizedException("Authentication required"),
+    );
+  });
+});
+
+describe("organization tenant boundary", () => {
+  function createController() {
+    const organizations = { getSettings: vi.fn(), updateSettings: vi.fn() };
+    const sessions = { requireSession: vi.fn().mockResolvedValue(session) };
+    return { controller: new OrganizationsController(organizations as never, sessions as never), organizations, sessions };
+  }
+
+  it("does not accept forged identity headers for a parametrized read", async () => {
+    const { controller, organizations, sessions } = createController();
+
+    await expect(controller.getSettings("org-a", "saas_lead_session=valid")).resolves.toBeUndefined();
+    expect(sessions.requireSession).toHaveBeenCalledWith("valid");
+    expect(organizations.getSettings).toHaveBeenCalledWith(
+      { organizationId: "org-a", userId: "user-a", role: "OWNER" },
+      "org-a",
+    );
+  });
+
+  it("rejects a session from another organization", async () => {
+    const { controller, organizations, sessions } = createController();
+    sessions.requireSession.mockResolvedValue({ ...session, organizationId: "org-b" });
+
+    await expect(controller.getSettings("org-a", "saas_lead_session=valid")).rejects.toThrow(
+      new ForbiddenException("Organization access denied"),
+    );
+    expect(organizations.getSettings).not.toHaveBeenCalled();
+  });
+});

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, Inject, Param, Put } from "@nestjs/common";
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, Inject, Param, Put } from "@nestjs/common";
 import { createTenantContext } from "@saas-lead/database";
 
 import type { BusinessSettingsUpdate } from "./organization.repository.js";
@@ -25,32 +25,36 @@ export class OrganizationsController {
   }
 
   @Get(":organizationId/settings")
-  getSettings(
+  async getSettings(
     @Param("organizationId") organizationId: string,
-    @Headers("x-organization-id") activeOrganizationId?: string,
-    @Headers("x-user-id") userId?: string,
-    @Headers("x-role") role?: string,
+    @Headers("cookie") cookie?: string,
   ) {
+    const session = await this.requireOrganizationSession(cookie, organizationId);
     return this.organizations.getSettings(
-      createTenantContext({ organizationId: activeOrganizationId, userId, role }),
+      createTenantContext(session),
       organizationId,
     );
   }
 
   @Put(":organizationId/settings")
-  updateSettings(
+  async updateSettings(
     @Param("organizationId") organizationId: string,
     @Body() body: BusinessSettingsUpdate & { organizationId?: string },
-    @Headers("x-organization-id") activeOrganizationId?: string,
-    @Headers("x-user-id") userId?: string,
-    @Headers("x-role") role?: string,
+    @Headers("cookie") cookie?: string,
   ) {
+    const session = await this.requireOrganizationSession(cookie, organizationId);
     const update = this.toUpdate(body);
     return this.organizations.updateSettings(
-      createTenantContext({ organizationId: activeOrganizationId, userId, role }),
+      createTenantContext(session),
       organizationId,
       update,
     );
+  }
+
+  private async requireOrganizationSession(cookie: string | undefined, organizationId: string) {
+    const session = await this.sessions.requireSession(this.readSessionToken(cookie));
+    if (session.organizationId !== organizationId) throw new ForbiddenException("Organization access denied");
+    return session;
   }
 
   private toUpdate(body: BusinessSettingsUpdate): BusinessSettingsUpdate {
