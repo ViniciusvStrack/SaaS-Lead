@@ -67,21 +67,27 @@ describe("Billing authorization proxy", () => {
           "Content-Type": "application/json",
         },
         cache: "no-store",
+        signal: expect.any(AbortSignal),
       }),
     );
   });
 
-  it("propagates a network failure from the API request", async () => {
+  it("returns a safe 502 for an invalid upstream response", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response("not-json", { status: 500 })));
+
+    const response = await POST(new Request("https://web.test/api/billing/authorize", { method: "POST", body: "{}" }));
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
+  });
+
+  it("returns a safe 502 when the API request fails", async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
     vi.stubGlobal("fetch", fetcher);
 
-    await expect(
-      POST(
-        new Request("https://web.test/api/billing/authorize", {
-          method: "POST",
-          body: JSON.stringify({ action: "conversation.reply" }),
-        }),
-      ),
-    ).rejects.toThrow("offline");
+    const response = await POST(new Request("https://web.test/api/billing/authorize", { method: "POST", body: "{}" }));
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
   });
 });

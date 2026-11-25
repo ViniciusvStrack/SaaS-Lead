@@ -50,8 +50,27 @@ describe("Billing usage proxy", () => {
       expect.objectContaining({
         headers: { Cookie: "saas_lead_session=session%20token" },
         cache: "no-store",
+        signal: expect.any(AbortSignal),
       }),
     );
+  });
+
+  it("returns 502 for an invalid upstream body", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response("not-json", { status: 500 })));
+
+    const response = await GET();
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
+  });
+
+  it("returns 502 when the upstream rejects", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new Error("offline")));
+
+    const response = await GET();
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
   });
 
 });
