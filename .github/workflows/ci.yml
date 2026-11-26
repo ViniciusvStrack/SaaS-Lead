@@ -59,3 +59,5 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm test:system
+      - name: Check repository diff
+        run: git diff --check
