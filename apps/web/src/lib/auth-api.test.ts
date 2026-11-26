@@ -15,4 +15,10 @@ describe("auth API client", () => {
     expect(fetcher).toHaveBeenNthCalledWith(1, "http://api.test/auth/request-link", expect.objectContaining({ method: "POST", cache: "no-store" }));
     expect(fetcher).toHaveBeenNthCalledWith(2, "http://api.test/auth/verify", expect.objectContaining({ method: "POST", cache: "no-store" }));
   });
+
+  it("surfaces failed login-link requests", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
+    process.env.API_BASE_URL = "http://api.test";
+    await expect(requestLoginLink("owner@example.test")).rejects.toThrow("Unable to request login link");
+  });
 });
