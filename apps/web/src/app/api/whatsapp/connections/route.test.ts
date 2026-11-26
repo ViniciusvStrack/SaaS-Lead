@@ -98,4 +98,28 @@ describe("WhatsApp connections proxy", () => {
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "API unavailable" });
   });
+
+  it("returns a safe JSON body when the upstream response is empty", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 502 })));
+
+    const response = await GET(new Request("https://web.test/api/whatsapp/connections"));
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "WhatsApp request failed" });
+  });
+
+  it("aborts a slow upstream request", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation((_input, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+    })));
+
+    const request = GET(new Request("https://web.test/api/whatsapp/connections"));
+    await vi.advanceTimersByTimeAsync(10_000);
+    const response = await request;
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "API unavailable" });
+    vi.useRealTimers();
+  });
 });
