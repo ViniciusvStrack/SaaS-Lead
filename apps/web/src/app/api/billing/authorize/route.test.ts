@@ -71,17 +71,33 @@ describe("Billing authorization proxy", () => {
     );
   });
 
-  it("propagates a network failure from the API request", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
+  it("returns 502 when the upstream request times out", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new DOMException("The operation was aborted", "AbortError"));
     vi.stubGlobal("fetch", fetcher);
 
-    await expect(
-      POST(
-        new Request("https://web.test/api/billing/authorize", {
-          method: "POST",
-          body: JSON.stringify({ action: "conversation.reply" }),
-        }),
-      ),
-    ).rejects.toThrow("offline");
+    const response = await POST(
+      new Request("https://web.test/api/billing/authorize", {
+        method: "POST",
+        body: JSON.stringify({ action: "conversation.reply" }),
+      }),
+    );
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Upstream request timed out" });
+  });
+
+  it("returns 502 when the upstream request fails", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("network failure"));
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await POST(
+      new Request("https://web.test/api/billing/authorize", {
+        method: "POST",
+        body: JSON.stringify({ action: "conversation.reply" }),
+      }),
+    );
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Upstream request failed" });
   });
 });

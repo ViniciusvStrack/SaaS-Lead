@@ -103,4 +103,24 @@ describe("settings proxy", () => {
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ message: "Settings unavailable" });
   });
+
+  it("returns 502 when the upstream request times out", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new DOMException("The operation was aborted", "AbortError"));
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await GET(new Request("https://web.test/api/settings"));
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Upstream request timed out" });
+  });
+
+  it("returns 502 when the upstream request fails", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("network failure"));
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await GET(new Request("https://web.test/api/settings"));
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Upstream request failed" });
+  });
 });
