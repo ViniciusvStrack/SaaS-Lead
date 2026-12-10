@@ -75,6 +75,12 @@ export class PrismaTaskStore {
     });
   }
 
+  async findByOpportunityId(opportunityId: string) {
+    return this.database.task.findFirst({
+      where: { opportunityId },
+    });
+  }
+
   async list(tenant: TenantContext, filters: TaskFilters) {
     const [tasks, total] = await this.database.$transaction([
       this.database.task.findMany({

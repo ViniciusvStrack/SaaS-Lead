@@ -27,6 +27,14 @@ export interface CreateTaskExecutionInput {
   metadata?: unknown;
 }
 
+export interface CreateTaskFromOpportunityInput {
+  organizationId: string;
+  opportunityId: string;
+  title: string;
+  priority: string;
+  knownValue?: number | null;
+}
+
 @Injectable()
 export class TasksService {
   constructor(private readonly store: PrismaTaskStore) {}
@@ -59,6 +67,60 @@ export class TasksService {
     });
 
     return task;
+  }
+
+  async createFromOpportunity(input: CreateTaskFromOpportunityInput): Promise<any> {
+    const priorityScore = this.mapPriorityToScore(input.priority);
+    const priorityLevel = this.getPriorityLevel(input.priority);
+
+    // Só cria tarefa automática para oportunidades de alta prioridade (URGENT ou HIGH)
+    if (priorityScore < SCORE_WEIGHTS.PRIORITY_HIGH) {
+      return null;
+    }
+
+    // Se a oportunidade já tem uma tarefa associada, não cria outra
+    const existingTask = await this.store.findByOpportunityId(input.opportunityId);
+    if (existingTask) {
+      return existingTask;
+    }
+
+    const task = await this.store.create({
+      organizationId: input.organizationId,
+      opportunityId: input.opportunityId,
+      title: input.title,
+      priority: input.priority,
+      createdById: "system", // Sistema automatizado
+    });
+
+    await this.store.createExecution({
+      taskId: task.id,
+      organizationId: input.organizationId,
+      actorId: "system",
+      action: "CREATED",
+      metadata: { title: input.title, priority: input.priority, knownValue: input.knownValue },
+    });
+
+    return task;
+  }
+
+  private mapPriorityToScore(priority: string): number {
+    switch (priority.toUpperCase()) {
+      case "URGENT": return 25;
+      case "HIGH": return 20;
+      case "MEDIUM": return 10;
+      case "LOW": return 5;
+      default: return 0;
+    }
+  }
+
+  private getPriorityLevel(priority: string): string {
+    switch (priority.toUpperCase()) {
+      case "URGENT": return "CRITICAL";
+      case "HIGH": return "HIGH";
+      case "MEDIUM": return "MEDIUM";
+      case "LOW": return "LOW";
+      default: return "MEDIUM";
+    }
   }
 
   async list(tenant: TenantContext, filters: {
