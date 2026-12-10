@@ -4,6 +4,7 @@ import type { PolicyDecision, PolicyEngine } from "@saas-lead/policy";
 
 import { AuthorizationService } from "../auth/authorization.service.js";
 import type { ApprovalContext } from "./approval-context.js";
+import { SubscriptionEntitlementService } from "../subscriptions/subscription-entitlement.service.js";
 
 export interface ApproveOutboundInput {
   opportunityId?: string;
@@ -98,12 +99,14 @@ export interface OutboundApprovalOptions {
   queue?: OutboundQueue;
   context?: ApprovalContextReader;
   authorization?: Pick<AuthorizationService, "authorize">;
+  entitlement?: SubscriptionEntitlementService;
   now?: () => Date;
 }
 
 export class OutboundApprovalService {
   private readonly queue: OutboundQueue | undefined;
   private readonly authorization: Pick<AuthorizationService, "authorize">;
+  private readonly entitlement: SubscriptionEntitlementService | undefined;
   private readonly now: () => Date;
 
   constructor(
@@ -113,6 +116,7 @@ export class OutboundApprovalService {
   ) {
     this.queue = options.queue ?? (hasPublish(store) ? store : undefined);
     this.authorization = options.authorization ?? new AuthorizationService();
+    this.entitlement = options.entitlement;
     this.now = options.now ?? (() => new Date());
     this.contextReader = options.context;
   }
@@ -134,6 +138,17 @@ export class OutboundApprovalService {
 
     const context = this.contextReader ? await this.contextReader.read(tenant, input) : input.context;
     if (!context) throw new OutboundApprovalError("CONTEXT_REQUIRED", "Approval context is required");
+
+    // Verificar limite de plano antes de aprovar o envio
+    if (this.entitlement) {
+      const entitlement = await this.entitlement.authorize({
+        organizationId: tenant.organizationId,
+        action: "outbound.send",
+      });
+      if (!entitlement.allowed) {
+        throw new OutboundApprovalError("INVALID_INPUT", `Limite de envio atingido: ${entitlement.reason}`);
+      }
+    }
 
     const contentHash = createHash("sha256").update(input.content).digest("hex");
     const actorCanApprove = this.authorization.authorize(
