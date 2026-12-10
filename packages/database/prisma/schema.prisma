@@ -528,6 +528,23 @@ model RetentionPolicy {
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
+model CallRecord {
+  id                String       @id @default(uuid()) @db.Uuid
+  organizationId    String       @db.Uuid
+  phoneNumber       String
+  direction         String       @default("OUTBOUND") // OUTBOUND, INBOUND
+  status            String       @default("RINGING") // RINGING, ANSWERED, COMPLETED, FAILED, BUSY, ON_HOLD, TRANSFERRING
+  duration          Int?         @default(0)
+  transcription     String?
+  externalCallId    String?
+  occurredAt        DateTime     @default(now())
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, occurredAt])
+  @@index([organizationId, externalCallId])
+}
+
+
 model Task {
   id                String       @id @default(uuid()) @db.Uuid
   organizationId    String       @db.Uuid
