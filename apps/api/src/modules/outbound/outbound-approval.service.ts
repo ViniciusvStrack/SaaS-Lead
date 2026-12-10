@@ -42,7 +42,9 @@ export interface SendJob {
 
 export interface OutboundStore {
   find(organizationId: string, idempotencyKey: string): Promise<OutboundRecord | undefined>;
+  findById(id: string, organizationId: string): Promise<OutboundRecord | undefined>;
   save(record: OutboundRecord): Promise<OutboundRecord>;
+  updateStatus(id: string, organizationId: string, status: OutboundStatus): Promise<OutboundRecord>;
 }
 
 export interface OutboundQueue {
@@ -58,7 +60,8 @@ export type OutboundApprovalErrorCode =
   | "CONVERSATION_NOT_FOUND"
   | "OPPORTUNITY_NOT_FOUND"
   | "SUGGESTION_NOT_FOUND"
-  | "INVALID_INPUT";
+  | "INVALID_INPUT"
+  | "INVALID_TRANSITION";
 
 export class OutboundApprovalError extends Error {
   constructor(
@@ -68,6 +71,23 @@ export class OutboundApprovalError extends Error {
     super(message);
     this.name = "OutboundApprovalError";
   }
+}
+
+export type OutboundStatus = "PENDING_APPROVAL" | "APPROVED" | "BLOCKED" | "SENDING" | "SENT" | "DELIVERED" | "READ" | "FAILED";
+
+export const validTransitions: Record<OutboundStatus, OutboundStatus[]> = {
+  PENDING_APPROVAL: ["APPROVED", "BLOCKED"],
+  APPROVED: ["SENDING", "BLOCKED"],
+  BLOCKED: ["APPROVED"],
+  SENDING: ["SENT", "APPROVED", "BLOCKED"],
+  SENT: ["DELIVERED", "READ", "FAILED", "BLOCKED"],
+  DELIVERED: ["READ", "FAILED", "BLOCKED"],
+  READ: ["FAILED", "BLOCKED"],
+  FAILED: ["APPROVED"], // pode ser re-aprovado para retry
+};
+
+export function isValidTransition(from: OutboundStatus, to: OutboundStatus): boolean {
+  return validTransitions[from]?.includes(to) ?? false;
 }
 
 export class InMemoryOutboundStore implements OutboundStore, OutboundQueue {
@@ -81,9 +101,22 @@ export class InMemoryOutboundStore implements OutboundStore, OutboundQueue {
     return this.records.get(`${organizationId}:${idempotencyKey}`);
   }
 
+  async findById(id: string, organizationId: string): Promise<OutboundRecord | undefined> {
+    const record = this.records.get(id);
+    if (record && record.organizationId === organizationId) return record;
+    return undefined;
+  }
+
   async save(record: OutboundRecord): Promise<OutboundRecord> {
     this.records.set(`${record.organizationId}:${record.idempotencyKey}`, record);
     return record;
+  }
+
+  async updateStatus(id: string, organizationId: string, status: OutboundStatus): Promise<OutboundRecord> {
+    const record = this.records.get(id);
+    if (!record || record.organizationId !== organizationId) return record;
+    this.records.set(id, { ...record, status });
+    return this.records.get(id)!;
   }
 
   async publish(job: SendJob): Promise<void> {
@@ -188,6 +221,40 @@ export class OutboundApprovalService {
       queue: "message.send",
       outboundMessageId: record.id,
       organizationId: record.organizationId,
+    });
+  }
+
+  async transitionStatus(outboundMessageId: string, organizationId: string, newStatus: OutboundStatus, actorId?: string) {
+    const record = await this.store.findById(outboundMessageId, organizationId);
+    if (!record) throw new OutboundApprovalError("CONTEXT_REQUIRED", "Outbound message not found");
+
+    const currentStatus = record.status as OutboundStatus;
+    if (!isValidTransition(currentStatus, newStatus)) {
+      throw new OutboundApprovalError("INVALID_TRANSITION", `Invalid transition from ${currentStatus} to ${newStatus}`);
+    }
+
+    const updated = await this.store.updateStatus(outboundMessageId, organizationId, newStatus);
+
+    await this.store.createExecution({
+      taskId: outboundMessageId,
+      organizationId,
+      actorId: actorId ?? "system",
+      action: newStatus,
+      metadata: { previousStatus: currentStatus, newStatus },
+    });
+
+    return updated;
+  }
+
+  async list(tenant: TenantContext, filters?: {
+    status?: OutboundStatus;
+    cursor?: string;
+    limit?: number;
+  }) {
+    return this.store.list(tenant, {
+      status: filters?.status,
+      cursor: filters?.cursor,
+      limit: filters?.limit,
     });
   }
 }
