@@ -14,6 +14,17 @@ const suggestionStatus: Record<string, string> = {
   REJECTED: "rejeitada",
 };
 
+const outboundStatusLabel: Record<string, string> = {
+  PENDING_APPROVAL: "pendente de aprovação",
+  APPROVED: "aprovado para envio",
+  SENDING: "enviando",
+  SENT: "enviado",
+  DELIVERED: "entregue",
+  READ: "lido",
+  FAILED: "falha no envio",
+  BLOCKED: "bloqueado",
+};
+
 export default async function OpportunityDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = (await cookies()).get("saas_lead_session")?.value;
@@ -27,6 +38,8 @@ export function OpportunityDetailView({ result }: { result: OpportunityResult })
 
   const item = result.status === "ready" ? result.item : null;
   const suggestion = item?.suggestion;
+  const outboundStatus = suggestion?.outboundStatus;
+  const canApprove = suggestion && (!outboundStatus || outboundStatus === "PENDING_APPROVAL" || outboundStatus === "APPROVED") && approveStatus !== "loading";
 
   const handleApprove = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -73,8 +86,11 @@ export function OpportunityDetailView({ result }: { result: OpportunityResult })
       <div className="review-grid"><section className="review-card"><h2>Por que identificamos</h2><ul>{result.item.evidence.map((reason, index) => <li key={index}>{reason}</li>)}</ul><p>Regra: {result.item.ruleVersion}</p></section><aside className="review-aside"><section className="review-card"><h2>Contato</h2><strong>{result.item.contactName}</strong><p>Valor conhecido: {result.item.knownValue === null ? "Não informado" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(result.item.knownValue))}</p></section><section className="review-card"><h2>Próximo passo</h2>{suggestion ? <>
         <p><strong>{suggestion.content}</strong></p>
         <p>Sugestão gerada pela IA ({suggestionStatus[suggestion.status] ?? suggestion.status}). Revise antes de enviar.</p>
+        {outboundStatus && (
+          <p>Status do envio: <strong>{outboundStatusLabel[outboundStatus] ?? outboundStatus}</strong></p>
+        )}
         <form onSubmit={handleApprove}>
-          <button type="submit" disabled={approveStatus === "loading"} className="btn approve">
+          <button type="submit" disabled={!canApprove || approveStatus === "loading"} className="btn approve">
             {approveStatus === "loading" ? "Enviando…" : approveStatus === "ok" ? "Enviado ✓" : "Aprovar e enviar"}
           </button>
           {approveStatus === "error" && <p className="error">{approveError}</p>}

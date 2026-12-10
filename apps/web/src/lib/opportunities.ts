@@ -2,6 +2,7 @@ export interface OpportunitySuggestion {
   content: string;
   status: string;
   createdAt: string;
+  outboundStatus?: string;
 }
 
 export interface OpportunityItem {
