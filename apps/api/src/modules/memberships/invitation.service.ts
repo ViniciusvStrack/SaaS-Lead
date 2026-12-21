@@ -18,6 +18,7 @@ export interface InvitationRecord {
 export interface InvitationStore {
   save(invitation: InvitationRecord): Promise<void>;
   findByHash(tokenHash: string): Promise<InvitationRecord | undefined>;
+  listByOrganization(organizationId: string): Promise<InvitationRecord[]>;
 }
 
 @Injectable()
@@ -30,6 +31,10 @@ export class InMemoryInvitationStore implements InvitationStore {
 
   async findByHash(tokenHash: string): Promise<InvitationRecord | undefined> {
     return this.invitations.get(tokenHash);
+  }
+
+  async listByOrganization(organizationId: string): Promise<InvitationRecord[]> {
+    return [...this.invitations.values()].filter((invitation) => invitation.organizationId === organizationId);
   }
 }
 
@@ -49,6 +54,11 @@ export class PrismaInvitationStore implements InvitationStore {
     if (!invitation) return undefined;
     const { acceptedBy, acceptedAt, ...base } = invitation;
     return { ...base, ...(acceptedBy ? { acceptedBy } : {}), ...(acceptedAt ? { acceptedAt } : {}) };
+  }
+
+  async listByOrganization(organizationId: string): Promise<InvitationRecord[]> {
+    const invitations = await this.database.invitation.findMany({ where: { organizationId }, orderBy: { createdAt: "desc" } });
+    return invitations.map(({ acceptedBy, acceptedAt, ...base }) => ({ ...base, ...(acceptedBy ? { acceptedBy } : {}), ...(acceptedAt ? { acceptedAt } : {}) }));
   }
 }
 
@@ -75,5 +85,9 @@ export class InvitationService {
     invitation.acceptedBy = userId;
     await this.store.save(invitation);
     return { email: invitation.email, organizationId: invitation.organizationId, role: invitation.role };
+  }
+
+  async list(organizationId: string): Promise<InvitationRecord[]> {
+    return this.store.listByOrganization(organizationId);
   }
 }
