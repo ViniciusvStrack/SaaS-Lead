@@ -23,6 +23,7 @@ export class PrismaSubscriptionStore {
         externalCustomerId: input.payerEmail,
         externalSubscriptionId: input.externalSubscriptionId,
         creationIdempotencyKey: input.idempotencyKey,
+        ...(input.checkoutUrl ? { checkoutUrl: input.checkoutUrl } : {}),
         status: "INCOMPLETE",
       },
     });
@@ -31,10 +32,19 @@ export class PrismaSubscriptionStore {
   async recordEvent(input: { externalEventId: string; externalSubscriptionId: string; eventCreatedAt: Date; payload: unknown; status: SubscriptionStatus; organizationId: string }) {
     const existing = await this.database.billingEvent.findUnique({ where: { provider_externalEventId: { provider: "mercadopago", externalEventId: input.externalEventId } } });
     if (existing) return { duplicate: true } as const;
-    await this.database.$transaction(async (transaction) => {
+    const result = await this.database.$transaction(async (transaction) => {
       await transaction.billingEvent.create({ data: { provider: "mercadopago", externalEventId: input.externalEventId, eventCreatedAt: input.eventCreatedAt, status: "PROCESSED", processedAt: new Date(), payloadRef: JSON.stringify(input.payload) } });
-      await transaction.subscription.updateMany({ where: { organizationId: input.organizationId, provider: "mercadopago", externalSubscriptionId: input.externalSubscriptionId }, data: { status: input.status, lastEventAt: input.eventCreatedAt } });
+      const updated = await transaction.subscription.updateMany({
+        where: {
+          organizationId: input.organizationId,
+          provider: "mercadopago",
+          externalSubscriptionId: input.externalSubscriptionId,
+          OR: [{ lastEventAt: null }, { lastEventAt: { lt: input.eventCreatedAt } }],
+        },
+        data: { status: input.status, lastEventAt: input.eventCreatedAt },
+      });
+      return updated.count;
     });
-    return { duplicate: false } as const;
+    return { duplicate: false, applied: result > 0 } as const;
   }
 }

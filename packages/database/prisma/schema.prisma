@@ -250,6 +250,7 @@ model Subscription {
   externalCustomerId      String
   externalSubscriptionId  String
   creationIdempotencyKey  String
+  checkoutUrl             String?
   status                  String
   trialEndsAt             DateTime?
   currentPeriodEndsAt     DateTime?

@@ -23,7 +23,7 @@ export class SubscriptionsController {
     const organizationId = await this.organizationId(cookie);
     const subscription = await this.store.findByOrganization(organizationId);
     if (!subscription) return { subscription: null };
-    return { subscription: { id: subscription.id, planCode: subscription.plan.code, planName: subscription.plan.name, status: subscription.status, trialEndsAt: subscription.trialEndsAt, currentPeriodEndsAt: subscription.currentPeriodEndsAt, createdAt: subscription.createdAt } };
+    return { subscription: { id: subscription.id, planCode: subscription.plan.code, planName: subscription.plan.name, status: subscription.status, checkoutUrl: subscription.checkoutUrl, trialEndsAt: subscription.trialEndsAt, currentPeriodEndsAt: subscription.currentPeriodEndsAt, createdAt: subscription.createdAt } };
   }
 
   @Get("usage")
