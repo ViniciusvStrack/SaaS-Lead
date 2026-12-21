@@ -9,10 +9,11 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module.js";
 import { SubscriptionsModule } from "./modules/subscriptions/subscriptions.module.js";
 import { BusinessSettingsModule } from "./modules/business-settings/business-settings.module.js";
 import { WhatsAppModule } from "./modules/whatsapp/whatsapp.module.js";
+import { PrivacyModule } from "./modules/privacy/privacy.module.js";
 import { DATABASE_PROBE, ReadinessService, REDIS_PROBE } from "./readiness.service.js";
 
 @Module({
-  imports: [AuthModule, OrganizationsModule, OpportunitiesModule, WebhooksModule, SubscriptionsModule, BusinessSettingsModule, WhatsAppModule],
+  imports: [AuthModule, OrganizationsModule, OpportunitiesModule, WebhooksModule, SubscriptionsModule, BusinessSettingsModule, WhatsAppModule, PrivacyModule],
   controllers: [HealthController],
   providers: [
     ReadinessService,
