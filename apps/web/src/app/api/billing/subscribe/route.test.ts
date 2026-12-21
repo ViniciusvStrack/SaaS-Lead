@@ -12,6 +12,21 @@ describe("Billing subscribe proxy", () => {
     cookiesMock.mockResolvedValue({ get: vi.fn().mockReturnValue({ value: "session token" }) });
   });
 
+  it.each([
+    ["malformed JSON", "not-json"],
+    ["missing plan", JSON.stringify({ payerEmail: "buyer@test" })],
+    ["unknown plan", JSON.stringify({ planCode: "enterprise" })],
+  ])("rejects %s without calling the API", async (_label, body) => {
+    const fetcher = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body }));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ message: "Invalid subscription request" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     cookiesMock.mockReset();
@@ -48,7 +63,7 @@ describe("Billing subscribe proxy", () => {
       new Response(JSON.stringify({ message: "Plan unavailable" }), { status: 422 }),
     ));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: "{}" }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
 
     expect(response.status).toBe(422);
     await expect(response.json()).resolves.toEqual({ message: "Plan unavailable" });
@@ -59,7 +74,7 @@ describe("Billing subscribe proxy", () => {
       new Response(JSON.stringify({ message: "Subscription rejected" }), { status: 503 }),
     ));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: "{}" }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ message: "Subscription rejected" });
@@ -68,7 +83,16 @@ describe("Billing subscribe proxy", () => {
   it("returns a safe 502 for invalid upstream responses", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response("upstream details", { status: 500 })));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: "{}" }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
+  });
+
+  it("returns a safe 502 when upstream returns a JSON primitive", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify("details"), { status: 500 })));
+
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
@@ -78,7 +102,7 @@ describe("Billing subscribe proxy", () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new DOMException("The operation was aborted", "AbortError"));
     vi.stubGlobal("fetch", fetcher);
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: "{}" }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
