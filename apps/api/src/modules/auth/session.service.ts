@@ -18,6 +18,22 @@ export interface SessionStore {
   delete(tokenHash: string): Promise<void>;
 }
 
+export interface SessionMembershipValidator {
+  validate(session: Omit<SessionRecord, "tokenHash">): Promise<Omit<SessionRecord, "tokenHash"> | undefined>;
+}
+
+export function readSessionToken(cookie?: string): string | undefined {
+  if (!cookie) return undefined;
+  for (const part of cookie.split(";")) {
+    const [name, ...value] = part.trim().split("=");
+    if (name === "saas_lead_session") {
+      const token = value.join("=").trim();
+      return token ? decodeURIComponent(token) : undefined;
+    }
+  }
+  return undefined;
+}
+
 export function hashOpaqueToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -54,6 +70,7 @@ export class SessionService {
   constructor(
     private readonly store: SessionStore,
     private readonly now: () => Date = () => new Date(),
+    private readonly membership?: SessionMembershipValidator,
   ) {}
 
   async create(input: Omit<SessionRecord, "tokenHash">): Promise<string> {
@@ -71,11 +88,22 @@ export class SessionService {
       if (session) await this.store.delete(tokenHash);
       throw failure();
     }
-    return {
+    const authenticated = {
       userId: session.userId,
       organizationId: session.organizationId,
       role: session.role,
       expiresAt: session.expiresAt,
     };
+    if (!this.membership) return authenticated;
+    const current = await this.membership.validate(authenticated);
+    if (!current) {
+      await this.store.delete(tokenHash);
+      throw failure();
+    }
+    return current;
+  }
+
+  async revoke(token: string | undefined): Promise<void> {
+    if (token) await this.store.delete(hashOpaqueToken(token));
   }
 }

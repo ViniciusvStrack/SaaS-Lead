@@ -3,7 +3,8 @@ import { createTenantContext } from "@saas-lead/database";
 
 import type { BusinessSettingsUpdate } from "./organization.repository.js";
 import type { OrganizationsService } from "./organizations.service.js";
-import { SessionService } from "../auth/session.service.js";
+import { readSessionToken } from "../auth/session.service.js";
+import type { SessionService } from "../auth/session.service.js";
 
 @Controller("organizations")
 export class OrganizationsController {
@@ -78,6 +79,6 @@ export class OrganizationsController {
   }
 
   private readSessionToken(cookie?: string): string | undefined {
-    return cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("saas_lead_session="))?.slice("saas_lead_session=".length);
+    return readSessionToken(cookie);
   }
 }

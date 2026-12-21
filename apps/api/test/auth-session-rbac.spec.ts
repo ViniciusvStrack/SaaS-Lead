@@ -2,7 +2,7 @@ import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
 import { AuthController } from "../src/modules/auth/auth.controller.js";
-import { SessionService, InMemorySessionStore } from "../src/modules/auth/session.service.js";
+import { SessionService, InMemorySessionStore, readSessionToken } from "../src/modules/auth/session.service.js";
 import { OrganizationsController } from "../src/modules/organizations/organizations.controller.js";
 
 const session = {
@@ -13,6 +13,25 @@ const session = {
 };
 
 describe("authenticated session contract", () => {
+  it("parses only the named cookie, including encoded values", () => {
+    expect(readSessionToken("x=1; saas_lead_session=opaque%2Btoken; y=2")).toBe("opaque+token");
+    expect(readSessionToken("saas_lead_sessions=wrong")).toBeUndefined();
+  });
+
+  it("revalidates membership and refreshes a changed role", async () => {
+    const sessions = new SessionService(new InMemorySessionStore(), () => new Date("2026-11-24T00:00:00Z"), {
+      validate: async (current) => ({ ...current, role: "ADMIN" }),
+    });
+    const token = await sessions.create(session);
+    await expect(sessions.requireSession(token)).resolves.toMatchObject({ role: "ADMIN" });
+  });
+
+  it("revokes a session on logout", async () => {
+    const sessions = new SessionService(new InMemorySessionStore());
+    const token = await sessions.create(session);
+    await sessions.revoke(token);
+    await expect(sessions.requireSession(token)).rejects.toThrow("Authentication required");
+  });
   it("returns the session from the HttpOnly cookie", async () => {
     const sessions = new SessionService(new InMemorySessionStore(), () => new Date("2026-11-24T00:00:00Z"));
     const token = await sessions.create(session);

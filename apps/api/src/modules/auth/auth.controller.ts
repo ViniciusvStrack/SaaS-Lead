@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Headers, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Post, Res } from "@nestjs/common";
 import type { LoginService } from "./login.service.js";
+import { buildSessionCookie, readSessionToken } from "./session.service.js";
 import type { SessionService } from "./session.service.js";
 
 @Controller("auth")
@@ -11,7 +12,7 @@ export class AuthController {
 
   @Get("session")
   getSession(@Headers("cookie") cookie?: string) {
-    return this.sessions.requireSession(this.readSessionToken(cookie));
+    return this.sessions.requireSession(readSessionToken(cookie));
   }
 
   @Post("request-link")
@@ -24,11 +25,17 @@ export class AuthController {
   }
 
   @Post("verify")
-  verify(@Body() body: { token?: string }) {
-    return this.login.verify(body.token);
+  async verify(@Body() body: { token?: string }, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    const result = await this.login.verify(body.token);
+    response.setHeader("Set-Cookie", buildSessionCookie(result.sessionToken, process.env.NODE_ENV === "production"));
+    return result;
   }
 
-  private readSessionToken(cookie?: string): string | undefined {
-    return cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("saas_lead_session="))?.slice("saas_lead_session=".length);
+  @Post("logout")
+  async logout(@Headers("cookie") cookie: string | undefined, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
+    await this.sessions.revoke(readSessionToken(cookie));
+    response.setHeader("Set-Cookie", "saas_lead_session=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax");
+    return { loggedOut: true };
   }
+
 }
