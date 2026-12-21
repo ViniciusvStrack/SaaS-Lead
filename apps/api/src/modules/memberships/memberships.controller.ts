@@ -1,7 +1,6 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Headers, Post } from "@nestjs/common";
-import { createTenantContext } from "@saas-lead/database";
-
-import { readSessionToken, type SessionService } from "../auth/session.service.js";
+import { readSessionToken } from "../auth/session.service.js";
+import type { SessionService } from "../auth/session.service.js";
 import { InvitationService } from "./invitation.service.js";
 
 type CreateInvitationBody = { email?: string; role?: "ADMIN" | "AGENT"; expiresAt?: string };
