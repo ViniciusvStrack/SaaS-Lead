@@ -1,15 +1,21 @@
 # Comando de release e smoke pós-deploy
 
-Este procedimento é o gate final para um ambiente já provisionado. Ele não cria
-infraestrutura, não provisiona staging, não configura credenciais e não aprova
-produção sozinho. O estado local não comprova que staging, banco, Redis ou
-credenciais estejam prontos.
+Este procedimento é o gate operacional para um ambiente já provisionado. Ele não cria infraestrutura, não inventa credenciais e não aprova produção sozinho. Hoje, staging continua declarado como `DECLARED_NOT_PROVISIONED`; comandos HTTP só podem ser executados depois que URLs e credenciais reais forem fornecidas.
+
+## Pré-requisitos e variáveis
+
+- [ ] Checkout limpo no SHA imutável do release.
+- [ ] Node `>=24 <25` (preferencialmente 24.12.0) e pnpm 11.22.0.
+- [ ] Staging provisionado e evidenciado; o Blueprint, sozinho, não comprova isso.
+- [ ] Secret manager preenchido sem placeholders para `DATABASE_URL`, `REDIS_URL`, `META_GRAPH_API_VERSION`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_BACK_URL`, `MERCADOPAGO_WEBHOOK_SECRET` e `MERCADOPAGO_PLAN_IDS_JSON`.
+- [ ] `API_BASE_URL` configurada na web e `BILLING_PROVIDER=mercadopago`/`MERCADOPAGO_API_URL` revisados para o ambiente correto.
+- [ ] Backup, plantonista, janela de mudança e SHA anterior saudável registrados no ticket.
+
+Não copie valores secretos para este arquivo, terminal compartilhado ou evidência. Se qualquer pré-requisito estiver pendente, pare e mantenha `productionApproved=false`.
 
 ## Execução
 
-Com Node 24 e pnpm 11.22.0, defina as URLs reais do ambiente-alvo em uma sessão
-local (nunca commite os valores). Para um beta, use URLs de staging somente se
-elas tiverem sido provisionadas e entregues pelo responsável de infraestrutura:
+Com Node 24 e pnpm 11.22.0, defina somente URLs de staging no ambiente local:
 
 ```powershell
 $env:SMOKE_WEB_BASE_URL = "https://staging.example.com"
@@ -22,60 +28,28 @@ pnpm test:system
 git diff --check
 ```
 
-Antes do comando, confirme no secret manager do ambiente (sem colar valores
-secretos neste registro) as variáveis exigidas pela API/worker: `NODE_ENV`,
-`DATABASE_URL`, `REDIS_URL`, `META_GRAPH_API_VERSION`, `META_APP_SECRET`,
-`META_WEBHOOK_VERIFY_TOKEN`, `MERCADOPAGO_ACCESS_TOKEN`,
-`MERCADOPAGO_API_URL`, `MERCADOPAGO_BACK_URL`,
-`MERCADOPAGO_WEBHOOK_SECRET` e `MERCADOPAGO_PLAN_IDS_JSON`. A web precisa de
-`API_BASE_URL`. Os placeholders de `.env.example` não são configuração válida.
+As URLs acima são exemplos e não afirmam que staging existe. Substitua-as apenas pelas URLs HTTPS confirmadas no registro do release. Sem as duas variáveis, os checks HTTP são pulados; isso não é aprovação de staging.
 
-## Gates de execução
+O smoke HTTP verifica `/`, `/site`, `/login`, `/onboarding`, `/health` e `/health/ready`. Em staging, as duas variáveis são obrigatórias.
 
-Marque cada gate com responsável, data/hora, SHA e evidência. Se um gate falhar,
-pare; não declare o beta liberado.
-
-- [ ] SHA imutável identificado e CI verde.
-- [ ] Ambiente-alvo, domínio, responsáveis e janela de mudança registrados.
-- [ ] Variáveis acima cadastradas sem placeholders; nenhum segredo aparece em
-      diff, artefato ou log.
-- [ ] Migrations compatíveis executadas após backup identificado.
-- [ ] `/health` retorna HTTP 200 e `/health/ready` retorna HTTP 200 com banco e
-      Redis saudáveis.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:system` e
-      `git diff --check` passaram na versão de Node/pnpm suportada.
-- [ ] Smoke controlado de login, isolamento entre tenants, onboarding, WhatsApp,
-      filas/worker e billing concluído sem dados de cliente.
-- [ ] Restore em ambiente isolado foi executado e cronometrado; alertas e
-      responsável de plantão foram confirmados.
-- [ ] Aprovação explícita de engenharia, segurança, privacidade e negócio.
-
-Enquanto qualquer item estiver pendente, mantenha `productionApproved=false`.
-
-O smoke HTTP verifica `/`, `/site`, `/login`, `/onboarding`, `/health` e
-`/health/ready`. Sem as duas variáveis, os checks HTTP ficam pulados para que a
-suíte local permaneça determinística; em staging elas são obrigatórias.
-
-## Evidência obrigatória
+## Gates e evidência obrigatória
 
 - SHA imutável e saída completa dos comandos acima.
-- `/health` HTTP 200.
-- `/health/ready` HTTP 200 com banco e Redis saudáveis.
-- Login, isolamento entre dois tenants, onboarding, WhatsApp e billing testados
-  com contas de teste.
-- Backup e restore cronometrados, alertas recebidos e rollback ensaiado.
+- `/health` HTTP 200 e `/health/ready` HTTP 200 com banco e Redis saudáveis.
+- Login, isolamento entre dois tenants, onboarding, WhatsApp e billing testados com contas de teste.
+- Backup/restore cronometrados, alertas recebidos e rollback ensaiado.
 - Aprovação explícita de engenharia, segurança, privacidade e negócio.
 
-Qualquer item pendente mantém `productionApproved: false`. Consulte
-`final-release-checklist.md` para o checklist completo.
+Marque um gate somente com evidência anexada (saída, timestamp, executor e URL ou identificador). Falha em qualquer comando ou evidência ausente bloqueia o lançamento.
 
 ## Rollback
 
-Inicie rollback ou manutenção diante de mistura entre tenants, envio/cobrança
-duplicados, falha sustentada de readiness, falha do fluxo crítico, exposição de
-segredo/PII ou migration incompatível. Registre incidente, SHA, horário e
-responsável; pause escrita/worker se houver risco; reimplante o último SHA
-saudável e repita health/readiness e o smoke. Não reverta migration destrutiva
-automaticamente: aplique migration corretiva compatível. Se necessário, restaure
-em banco isolado seguindo `backup-restore.md`. Mantenha
-`productionApproved=false` até revisão.
+Acione rollback se houver mistura entre tenants, envio/cobrança duplicado, falha sustentada de readiness, falha de login/webhook/billing, exposição de secret/PII ou migration incompatível:
+
+1. Registre incidente, SHA ativo e responsável; pause escrita/worker se houver risco de integridade.
+2. Reimplante o último SHA saudável e confirme `/health` e `/health/ready`.
+3. Não reverta migration destrutiva automaticamente; aplique migration corretiva.
+4. Se necessário, restaure em banco isolado seguindo [`backup-restore.md`](backup-restore.md).
+5. Reexecute o smoke, comunique o resultado e mantenha `productionApproved=false` até revisão humana.
+
+Qualquer item pendente mantém `productionApproved=false`. Consulte [`beta-launch-checklist.md`](beta-launch-checklist.md) para o fluxo de beta e [`final-release-checklist.md`](final-release-checklist.md) para produção.

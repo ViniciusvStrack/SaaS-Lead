@@ -1,81 +1,50 @@
-# Checklist operacional de lançamento beta
+# Checklist operacional do beta controlado
 
-Este checklist organiza um beta controlado de 3–5 empresas de um único nicho.
-Ele descreve gates e evidências necessárias; não afirma que staging, Render,
-credenciais, banco, Redis, alertas ou plantão já estejam provisionados.
+Este checklist é uma sequência para um beta de 3–5 empresas do mesmo nicho. Ele não declara staging, credenciais, backup, alertas ou integrações prontas. O estado conhecido permanece `infra/deploy/staging.contract.json` = `DECLARED_NOT_PROVISIONED` e `productionApproved=false`.
 
-## Registro do lançamento
+## 1. Donos e escopo
 
-- [ ] Nicho, 3–5 empresas convidadas e critérios de saída definidos.
-- [ ] SHA imutável, ambiente-alvo, janela e responsável pelo deploy registrados.
-- [ ] Responsável pelo plantão, canal de incidentes e contato de cada beta
-      definidos.
-- [ ] `productionApproved=false` enquanto houver qualquer gate pendente.
+- [ ] Registrar SHA imutável, janela de mudança, executor do deploy e plantonista.
+- [ ] Selecionar 3–5 empresas, consentimento e dados de teste anonimizados; não importar dados reais antes do gate de privacidade.
+- [ ] Definir canal de feedback semanal, métricas e critério de pausa.
+- [ ] Confirmar que `SaaS-Lead-integration/` não faz parte do release.
 
-## Pré-requisitos de plataforma e configuração
+## 2. Pré-requisitos de ambiente
 
-- [ ] Staging/ambiente-alvo foi provisionado e sua URL foi verificada por uma
-      pessoa responsável; se não, parar aqui.
-- [ ] API, web, worker, PostgreSQL e Redis/Key Value estão acessíveis e
-      saudáveis; não assumir que o Blueprint criou serviços.
-- [ ] `DATABASE_URL`, `REDIS_URL`, `API_BASE_URL`, `NODE_ENV` e portas foram
-      cadastrados no ambiente, sem placeholders.
-- [ ] `META_GRAPH_API_VERSION`, `META_APP_SECRET` e
-      `META_WEBHOOK_VERIFY_TOKEN` foram fornecidos pelo Meta e armazenados no
-      secret manager.
-- [ ] `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_BACK_URL`,
-      `MERCADOPAGO_WEBHOOK_SECRET` e `MERCADOPAGO_PLAN_IDS_JSON` pertencem ao
-      ambiente correto; `BILLING_PROVIDER=mercadopago` e
-      `MERCADOPAGO_API_URL` foram conferidos.
-- [ ] Nenhum segredo aparece em Git, diff, bundle, artefato ou log.
-- [ ] Backup foi identificado antes de migrations; restore isolado foi
-      executado e teve duração registrada.
+- [ ] Validar Blueprint com Render CLI e anexar a saída.
+- [ ] Provisionar web, API, worker, PostgreSQL e Redis/Key Value; anexar URLs e prova de saúde. O contrato não é essa prova.
+- [ ] Usar Node `>=24 <25` e pnpm 11.22.0 no checkout limpo.
+- [ ] Cadastrar no secret manager, sem valores no Git ou logs: `DATABASE_URL`, `REDIS_URL`, `META_GRAPH_API_VERSION`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_BACK_URL`, `MERCADOPAGO_WEBHOOK_SECRET` e `MERCADOPAGO_PLAN_IDS_JSON`.
+- [ ] Conferir `API_BASE_URL`, `BILLING_PROVIDER=mercadopago` e `MERCADOPAGO_API_URL` no ambiente correto; eliminar placeholders.
+- [ ] Confirmar migrations compatíveis, backup identificável e restore medido em ambiente isolado.
 
-## Gates técnicos
+## 3. Gates técnicos antes de convidar clientes
 
-- [ ] `pnpm install --frozen-lockfile` passou com Node 24 e pnpm 11.22.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:system` e
-      `git diff --check` passaram; falhas preexistentes ficam registradas e
-      bloqueiam o gate correspondente.
-- [ ] Migrations compatíveis foram aplicadas e registradas.
-- [ ] `/health` retorna 200 sem depender de banco/cache.
-- [ ] `/health/ready` retorna 200 com `database: true` e `redis: true`.
-- [ ] Login, cookie seguro, expiração de sessão e isolamento negativo entre
-      dois tenants foram verificados.
-- [ ] Webhook Meta, filas persistentes, retry/dead-letter e idempotência foram
-      testados com conta controlada.
-- [ ] Checkout/webhook Mercado Pago foi testado no ambiente correto, sem
-      cobrança inesperada.
+- [ ] `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:system` e `git diff --check` passam no Node suportado.
+- [ ] `/health` retorna 200 e `/health/ready` retorna 200 com banco e Redis saudáveis.
+- [ ] Login/sessão, onboarding, dashboard e isolamento negativo entre dois tenants passam no smoke.
+- [ ] Meta: challenge, assinatura, idempotência e mensagem de teste controlada.
+- [ ] Worker: filas persistentes, retry/dead-letter e ausência de efeitos duplicados comprovados.
+- [ ] Mercado Pago: checkout de teste, webhook assinado/deduplicado e entitlement atualizado sem dados de cliente.
+- [ ] Logs, métricas e alertas chegam ao plantonista sem secrets ou PII.
+- [ ] Segurança, privacidade/LGPD e contratos revisados por responsáveis.
 
-## Execução do beta
+Qualquer falha mantém o beta bloqueado e `productionApproved=false`.
 
-- [ ] Cada empresa concluiu onboarding e conectou somente um número de teste ou
-      autorizado.
-- [ ] Uma mensagem controlada percorreu persistência, worker, oportunidade,
-      sugestão e auditoria sem duplicação.
-- [ ] Envio outbound exige aprovação humana; status foi reconciliado.
-- [ ] Feedback semanal, custo por cliente, oportunidades e follow-ups serão
-      registrados sem expor PII desnecessária.
-- [ ] Não há incidente P0/P1 aberto; falsos positivos e falhas de fluxo têm
-      responsável e prazo.
+## 4. Execução do beta
 
-## Decisão e rollback
+- [ ] Fazer onboarding de uma empresa piloto e registrar organização, plano, número de teste e consentimento sem expor identificadores no relatório.
+- [ ] Observar ingestão, análise, oportunidade, follow-up aprovado e reconciliação.
+- [ ] Medir leads recebidos/analisados, oportunidades, tempo até follow-up, falsos positivos, custo de IA e incidentes por organização.
+- [ ] Repetir o ciclo gradualmente; pausar novas entradas após qualquer P0/P1, mistura de tenants, cobrança/envio duplicado ou perda de dados.
+- [ ] Fazer revisão semanal e registrar disposição de pagamento, casos de sucesso e pendências, sem transformar hipótese comercial em aprovação técnica.
 
-- [ ] Engenharia, segurança, privacidade e negócio revisaram as evidências.
-- [ ] Decisão registrada: `betaApproved=true` somente após todos os gates; caso
-      contrário, manter `betaApproved=false`.
+## 5. Rollback e encerramento
 
-Acione rollback/manutenção por mistura entre tenants, envio/cobrança duplicados,
-perda de dados, readiness sustentadamente indisponível, falha de login/WhatsApp/
-billing, exposição de segredo/PII ou migration incompatível. Registre SHA,
-horário e responsável; pause escrita/worker quando necessário; reimplante o
-último SHA saudável; valide health/readiness e repita o smoke. Nunca reverta
-migration destrutiva automaticamente. Use `backup-restore.md` para restauração
-isolada e não reaprovar até nova revisão.
+1. Registrar incidente, SHA, horário e impacto; pausar escrita/worker se houver risco de integridade.
+2. Reimplantar o último SHA saudável e verificar `/health` e `/health/ready`.
+3. Não reverter migration destrutiva automaticamente; usar migration corretiva.
+4. Restaurar backup em banco isolado quando necessário, seguindo [`backup-restore.md`](backup-restore.md).
+5. Reexecutar o smoke e comunicar a decisão; manter `productionApproved=false` até revisão humana.
 
-## Evidências e saída
-
-Anexe ao registro do beta o SHA, saídas dos comandos, URLs verificadas,
-identificador do backup/restore, resultados do smoke, alertas recebidos,
-incidentes, feedback agregado e decisão assinada. Ausência de evidência mantém
-o gate pendente; não converter placeholders em alegações de prontidão.
+Antes de encerrar o beta, anexar resultados, evidências dos gates, incidentes, custos e decisão de continuar, pausar ou retornar ao desenvolvimento. Consulte [`release-command.md`](release-command.md) e [`final-release-checklist.md`](final-release-checklist.md).
