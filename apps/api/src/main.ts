@@ -10,7 +10,9 @@ import { RequestRateLimiter } from "./request-rate-limiter.js";
 const config = loadConfig(process.env);
 const logger = createLogger(withCorrelation({}));
 const app = await NestFactory.create(AppModule, { rawBody: true });
-app.use(new RequestRateLimiter().middleware());
+const rateLimit = Number(process.env.API_RATE_LIMIT ?? 60);
+const rateWindowMs = Number(process.env.API_RATE_WINDOW_MS ?? 60_000);
+app.use(new RequestRateLimiter(rateLimit, rateWindowMs).middleware());
 const port = Number(process.env.API_PORT ?? 3001);
 
 let shuttingDown = false;

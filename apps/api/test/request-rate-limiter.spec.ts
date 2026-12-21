@@ -16,4 +16,14 @@ describe("RequestRateLimiter", () => {
     expect(limiter.check({ ip: "a", path: "/health" }, 10).allowed).toBe(true);
     expect(limiter.check({ ip: "a", path: "/login" }, 1_011).allowed).toBe(true);
   });
+
+  it("never reports a negative retry window", () => {
+    const limiter = new RequestRateLimiter(1, 1_000);
+    const middleware = limiter.middleware();
+    const headers = new Map<string, string>();
+    const response = { setHeader: (name: string, value: string) => headers.set(name, value), status: () => response, end: () => undefined };
+    middleware({ ip: "a", path: "/login" }, response, () => undefined);
+    middleware({ ip: "a", path: "/login" }, response, () => undefined);
+    expect(Number(headers.get("Retry-After"))).toBeGreaterThanOrEqual(0);
+  });
 });
