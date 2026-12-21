@@ -28,6 +28,9 @@ describe("commercial landing page", () => {
     expect(html).toContain("R$ 799");
     expect(html).toContain("MAIS ESCOLHIDO");
     expect((html.match(/Escolher plano/g) ?? []).length).toBe(3);
+    expect(html).toContain('href="/onboarding?plan=essential"');
+    expect(html).toContain('href="/onboarding?plan=growth"');
+    expect(html).toContain('href="/onboarding?plan=scale"');
   });
 
   it("renders accessible FAQ details and core product content", () => {
