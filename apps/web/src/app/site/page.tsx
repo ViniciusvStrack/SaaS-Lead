@@ -9,8 +9,8 @@ const benefits = [
 
 const plans = [
   { code: "essential", name: "Essencial", price: "R$ 199", detail: "para começar com clareza", features: ["1.000 conversas/mês", "1 conexão WhatsApp", "Assistente de leads", "Suporte por e-mail"] },
-  { code: "growth", name: "Crescimento", price: "R$ 399", detail: "para times em movimento", featured: true, features: ["5.000 conversas/mês", "3 conexões WhatsApp", "Insights e prioridades", "Suporte prioritário"] },
-  { code: "scale", name: "Escala", price: "R$ 799", detail: "para operações comerciais", features: ["20.000 conversas/mês", "Conexões ilimitadas", "Relatórios executivos", "Atendimento dedicado"] },
+  { code: "professional", name: "Crescimento", price: "R$ 399", detail: "para times em movimento", featured: true, features: ["5.000 conversas/mês", "3 conexões WhatsApp", "Insights e prioridades", "Suporte prioritário"] },
+  { code: "performance", name: "Escala", price: "R$ 799", detail: "para operações comerciais", features: ["20.000 conversas/mês", "Conexões ilimitadas", "Relatórios executivos", "Atendimento dedicado"] },
 ];
 
 const faqs = [

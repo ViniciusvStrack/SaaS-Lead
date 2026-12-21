@@ -29,8 +29,8 @@ describe("commercial landing page", () => {
     expect(html).toContain("MAIS ESCOLHIDO");
     expect((html.match(/Escolher plano/g) ?? []).length).toBe(3);
     expect(html).toContain('href="/onboarding?plan=essential"');
-    expect(html).toContain('href="/onboarding?plan=growth"');
-    expect(html).toContain('href="/onboarding?plan=scale"');
+    expect(html).toContain('href="/onboarding?plan=professional"');
+    expect(html).toContain('href="/onboarding?plan=performance"');
   });
 
   it("renders accessible FAQ details and core product content", () => {

@@ -1,7 +1,7 @@
 import OnboardingForm from "./onboarding-form";
 import "./onboarding.css";
 
-const planLabels: Record<string, string> = { essential: "Essencial", growth: "Crescimento", scale: "Escala" };
+const planLabels: Record<string, string> = { essential: "Essencial", professional: "Crescimento", performance: "Escala" };
 
 export default async function OnboardingPage({ searchParams }: { searchParams?: Promise<{ plan?: string }> }) {
   const requestedPlan = (await searchParams)?.plan;
