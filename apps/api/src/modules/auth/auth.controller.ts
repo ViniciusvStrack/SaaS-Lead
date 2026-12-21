@@ -1,13 +1,13 @@
-import { Body, Controller, Get, Headers, Post, Res } from "@nestjs/common";
-import type { LoginService } from "./login.service.js";
+import { Body, Controller, Get, Headers, Inject, Post, Res } from "@nestjs/common";
+import { LoginService } from "./login.service.js";
 import { buildSessionCookie, readSessionToken } from "./session.service.js";
-import type { SessionService } from "./session.service.js";
+import { SessionService } from "./session.service.js";
 
 @Controller("auth")
 export class AuthController {
   constructor(
-    private readonly login: LoginService,
-    private readonly sessions: SessionService,
+    @Inject(LoginService) private readonly login: LoginService,
+    @Inject(SessionService) private readonly sessions: SessionService,
   ) {}
 
   @Get("session")
