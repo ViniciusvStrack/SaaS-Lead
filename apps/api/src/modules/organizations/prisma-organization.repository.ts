@@ -50,4 +50,6 @@ function toRecord(settings: { id: string; organizationId: string; description: s
   };
 }
 
-function toJson(value: unknown): any { return JSON.parse(JSON.stringify(value)); }
+type JsonInput = string | number | boolean | JsonInput[] | { [key: string]: JsonInput };
+
+function toJson(value: unknown): JsonInput { return JSON.parse(JSON.stringify(value)) as JsonInput; }

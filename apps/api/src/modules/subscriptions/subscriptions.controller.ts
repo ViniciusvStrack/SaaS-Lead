@@ -15,7 +15,7 @@ export class SubscriptionsController {
     @Inject("MERCADOPAGO_WEBHOOK_SECRET") private readonly webhookSecret: string,
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject("SUBSCRIPTIONS_DATABASE") private readonly database: DatabaseClient,
-    private readonly entitlements: SubscriptionEntitlementService,
+    @Inject(SubscriptionEntitlementService) private readonly entitlements: SubscriptionEntitlementService,
   ) {}
 
   @Get("current")

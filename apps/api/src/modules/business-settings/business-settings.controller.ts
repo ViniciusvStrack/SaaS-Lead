@@ -2,7 +2,7 @@ import {Body,Controller,Get,Headers,Inject,Put} from "@nestjs/common";
 import type {BusinessSettingsUpdate} from "@saas-lead/contracts";
 import {createTenantContext} from "@saas-lead/database";
 import {BusinessSettingsService} from "./business-settings.service.js";
-import {SessionService} from "../auth/session.service.js";
+import type {SessionService} from "../auth/session.service.js";
 
 @Controller("business-settings")
 export class BusinessSettingsController{

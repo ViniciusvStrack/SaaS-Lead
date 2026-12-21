@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Headers, Inject, Post, UnauthorizedException } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
 import { createTenantContext } from "@saas-lead/database";
-import { SessionService } from "../auth/session.service.js";
+import type { SessionService } from "../auth/session.service.js";
 
 @Controller("whatsapp")
 export class WhatsAppController {
