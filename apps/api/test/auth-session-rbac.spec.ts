@@ -77,4 +77,30 @@ describe("organization tenant boundary", () => {
     );
     expect(organizations.getSettings).not.toHaveBeenCalled();
   });
+
+  it("requires a real session cookie for current settings", async () => {
+    const { controller, organizations, sessions } = createController();
+    sessions.requireSession.mockRejectedValue(new UnauthorizedException("Authentication required"));
+
+    await expect(controller.getCurrentSettings()).rejects.toThrow("Authentication required");
+    expect(sessions.requireSession).toHaveBeenCalledWith(undefined);
+    expect(organizations.getSettings).not.toHaveBeenCalled();
+  });
+
+  it("uses the authenticated tenant instead of an organizationId supplied in the body", async () => {
+    const { controller, organizations, sessions } = createController();
+
+    await controller.updateSettings(
+      "org-a",
+      { organizationId: "org-b", description: "safe update" },
+      "saas_lead_session=valid",
+    );
+
+    expect(sessions.requireSession).toHaveBeenCalledWith("valid");
+    expect(organizations.updateSettings).toHaveBeenCalledWith(
+      { organizationId: "org-a", userId: "user-a", role: "OWNER" },
+      "org-a",
+      { description: "safe update" },
+    );
+  });
 });
