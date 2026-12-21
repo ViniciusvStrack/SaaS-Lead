@@ -24,6 +24,14 @@ describe("WorkerRuntime", () => {
     expect(closed).toEqual(["webhook.normalize", "message.send"]);
   });
 
+  it("does not restart consumers after shutdown", async () => {
+    const factory: QueueWorkerFactory = () => ({ close: async () => undefined, onError: () => undefined });
+    const runtime = new WorkerRuntime(factory, { "webhook.normalize": async () => undefined });
+
+    await runtime.close();
+    expect(() => runtime.start()).toThrow("Worker runtime is closed");
+  });
+
   it("logs queue failures without job payloads or credentials", () => {
     const errors: Array<Record<string, unknown>> = [];
     let report: ((error: Error) => void) | undefined;

@@ -15,6 +15,7 @@ export class WorkerRuntime {
   ) {}
 
   start() {
+    if (this.closed) throw new Error("Worker runtime is closed");
     if (this.started) return;
     this.started = true;
     for (const [queue, handler] of Object.entries(this.handlers)) {
