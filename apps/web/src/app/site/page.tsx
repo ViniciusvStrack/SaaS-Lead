@@ -1,5 +1,25 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import "./site.css";
+
+export const metadata: Metadata = {
+  title: "SaaS Lead | Menos conversa perdida, mais negócio fechado",
+  description:
+    "Transforme conversas do WhatsApp em prioridades claras, follow-ups e oportunidades para seu time comercial.",
+  openGraph: {
+    title: "SaaS Lead | Inteligência comercial para vender melhor",
+    description:
+      "Organize suas conversas, encontre oportunidades e aja no momento certo.",
+    type: "website",
+    locale: "pt_BR",
+  },
+  twitter: {
+    card: "summary",
+    title: "SaaS Lead | Inteligência comercial",
+    description:
+      "Menos conversa perdida. Mais negócio fechado para seu time comercial.",
+  },
+};
 
 const benefits = [
   { number: "01", title: "Prioridade sem achismo", text: "O Lead transforma cada conversa em contexto: o que está quente, o que esfriou e qual é o próximo melhor passo." },
@@ -33,7 +53,7 @@ export default function SitePage() {
           <p className="eyebrow"><span className="pulse" aria-hidden="true" /> Inteligência comercial que trabalha junto</p>
           <h1 id="hero-title">Menos conversa perdida. <em>Mais negócio fechado.</em></h1>
           <p className="hero-lede">O SaaS Lead transforma suas conversas em decisões claras para o time comercial agir no momento certo.</p>
-          <div className="hero-actions"><Link className="button button-primary" href="/onboarding">Começar gratuitamente <span aria-hidden="true">↗</span></Link><Link className="text-link" href="/login">Já tenho uma conta <span aria-hidden="true">→</span></Link></div>
+        <div className="hero-actions"><Link className="button button-primary" href="/onboarding" aria-label="Começar gratuitamente no SaaS Lead">Começar gratuitamente <span aria-hidden="true">↗</span></Link><Link className="text-link" href="/login">Já tenho uma conta <span aria-hidden="true">→</span></Link></div>
           <p className="fine-print">Sem cartão de crédito · configuração em poucos minutos</p>
         </div>
         <div className="hero-visual" aria-label="Prévia do painel SaaS Lead">
@@ -51,7 +71,7 @@ export default function SitePage() {
 
       <section className="workflow section"><div className="section-label"><span>01 — FLUXO SIMPLES</span><span>DO DADO À DECISÃO</span></div><div className="workflow-grid"><div><h2>Seu time no controle, <em>sem trabalho extra.</em></h2><p>O SaaS Lead acompanha a operação nos bastidores e destaca o que merece atenção. Você mantém o foco no cliente.</p><Link className="text-link" href="/onboarding">Ver como funciona <span aria-hidden="true">→</span></Link></div><div className="steps"><div className="step"><b>01</b><div><h3>Conecte suas conversas</h3><p>Integre seu canal em poucos minutos, com segurança.</p></div></div><div className="step"><b>02</b><div><h3>Deixe o Lead analisar</h3><p>O contexto aparece organizado, sem leitura manual.</p></div></div><div className="step"><b>03</b><div><h3>Aja com confiança</h3><p>Receba a prioridade e avance cada oportunidade.</p></div></div></div></div></section>
 
-      <section className="pricing section" id="planos"><div className="center-intro"><p className="eyebrow">Planos que acompanham seu ritmo</p><h2>Comece pequeno.<br /><em>Cresça sem limites.</em></h2><p>Escolha o plano para o momento da sua operação. Você pode mudar quando quiser.</p></div><div className="plans">{plans.map((plan) => <article className={`plan ${plan.featured ? "featured" : ""}`} key={plan.code}>{plan.featured && <span className="popular">MAIS ESCOLHIDO</span>}<h3>{plan.name}</h3><p>{plan.detail}</p><div className="price">{plan.price}<small>/mês</small></div><Link className={`button ${plan.featured ? "button-primary" : "button-outline"}`} href={`/onboarding?plan=${plan.code}`}>Escolher plano <span aria-hidden="true">↗</span></Link><ul>{plan.features.map((feature) => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul></article>)}</div></section>
+      <section className="pricing section" id="planos" aria-labelledby="pricing-title"><div className="center-intro"><p className="eyebrow">Planos que acompanham seu ritmo</p><h2 id="pricing-title">Comece pequeno.<br /><em>Cresça sem limites.</em></h2><p>Escolha o plano para o momento da sua operação. Você pode mudar quando quiser.</p></div><div className="plans">{plans.map((plan) => <article className={`plan ${plan.featured ? "featured" : ""}`} key={plan.code}>{plan.featured && <span className="popular">MAIS ESCOLHIDO</span>}<h3>{plan.name}</h3><p>{plan.detail}</p><div className="price">{plan.price}<small>/mês</small></div><Link className={`button ${plan.featured ? "button-primary" : "button-outline"}`} href={`/onboarding?plan=${plan.code}`} aria-label={`Escolher o plano ${plan.name}`}>Escolher plano <span aria-hidden="true">↗</span></Link><ul>{plan.features.map((feature) => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul></article>)}</div></section>
 
       <section className="faq section" id="faq"><div className="faq-title"><p className="eyebrow">Perguntas frequentes</p><h2>Ficou alguma dúvida?</h2><p>Se não encontrou o que procura, fale com nosso time.</p><a className="text-link" href="mailto:oi@saaslead.com.br">Falar com a gente <span aria-hidden="true">→</span></a></div><div className="faq-list">{faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></section>
 
