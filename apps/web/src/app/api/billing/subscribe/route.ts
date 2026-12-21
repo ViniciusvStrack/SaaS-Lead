@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 const UPSTREAM_TIMEOUT_MS = 10_000;
 const UPSTREAM_ERROR = { message: "Billing service unavailable" };
 const INVALID_REQUEST = { message: "Invalid subscription request" };
-const VALID_PLAN_CODES = new Set(["starter", "professional", "performance", "jarvis"]);
+const VALID_PLAN_CODES = new Set(["essential", "professional", "performance", "jarvis"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -41,7 +41,7 @@ describe("Billing subscribe proxy", () => {
 
     const response = await POST(new Request("https://web.test/api/billing/subscribe", {
       method: "POST",
-      body: JSON.stringify({ planCode: "starter" }),
+      body: JSON.stringify({ planCode: "essential" }),
     }));
 
     expect(response.status).toBe(201);
@@ -50,7 +50,7 @@ describe("Billing subscribe proxy", () => {
       "https://api.test/subscriptions",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ planCode: "starter" }),
+        body: JSON.stringify({ planCode: "essential" }),
         headers: { "Content-Type": "application/json", Cookie: "saas_lead_session=session%20token" },
         cache: "no-store",
         signal: expect.any(AbortSignal),
@@ -63,7 +63,7 @@ describe("Billing subscribe proxy", () => {
       new Response(JSON.stringify({ message: "Plan unavailable" }), { status: 422 }),
     ));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
 
     expect(response.status).toBe(422);
     await expect(response.json()).resolves.toEqual({ message: "Plan unavailable" });
@@ -74,7 +74,7 @@ describe("Billing subscribe proxy", () => {
       new Response(JSON.stringify({ message: "Subscription rejected" }), { status: 503 }),
     ));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ message: "Subscription rejected" });
@@ -83,7 +83,7 @@ describe("Billing subscribe proxy", () => {
   it("returns a safe 502 for invalid upstream responses", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response("upstream details", { status: 500 })));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
@@ -92,7 +92,7 @@ describe("Billing subscribe proxy", () => {
   it("returns a safe 502 when upstream returns a JSON primitive", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify("details"), { status: 500 })));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
@@ -102,10 +102,11 @@ describe("Billing subscribe proxy", () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new DOMException("The operation was aborted", "AbortError"));
     vi.stubGlobal("fetch", fetcher);
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "starter" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
     expect(fetcher.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });
+
