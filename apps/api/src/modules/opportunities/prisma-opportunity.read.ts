@@ -6,7 +6,7 @@ export class PrismaOpportunityRead {
   async list(organizationId: string) {
     const rows = await this.database.opportunity.findMany({
       where: { organizationId },
-      include: { conversation: { include: { contact: true } } },
+      include: { conversation: { include: { contact: true } }, suggestions: { orderBy: { createdAt: "desc" }, take: 1 } },
       orderBy: [{ detectedAt: "desc" }, { id: "desc" }],
       take: 50,
     });
@@ -16,7 +16,7 @@ export class PrismaOpportunityRead {
   async find(organizationId: string, id: string) {
     const row = await this.database.opportunity.findFirst({
       where: { id, organizationId },
-      include: { conversation: { include: { contact: true } } },
+      include: { conversation: { include: { contact: true } }, suggestions: { orderBy: { createdAt: "desc" }, take: 1 } },
     });
     return row ? toView(row) : undefined;
   }
@@ -34,7 +34,9 @@ function toView(row: {
   ruleVersion: string;
   detectedAt: Date;
   conversation: { contact: { displayName: string | null; externalContactId: string } };
+  suggestions: Array<{ content: string; editedContent: string | null; status: string; createdAt: Date }>;
 }) {
+  const suggestion = row.suggestions[0];
   return {
     id: row.id,
     organizationId: row.organizationId,
@@ -47,5 +49,6 @@ function toView(row: {
     evidence: Array.isArray(row.evidence) ? row.evidence.filter((item): item is string => typeof item === "string") : [],
     ruleVersion: row.ruleVersion,
     detectedAt: row.detectedAt.toISOString(),
+    suggestion: suggestion ? { content: suggestion.editedContent ?? suggestion.content, status: suggestion.status, createdAt: suggestion.createdAt.toISOString() } : null,
   };
 }
