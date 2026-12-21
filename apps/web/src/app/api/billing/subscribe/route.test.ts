@@ -109,4 +109,3 @@ describe("Billing subscribe proxy", () => {
     expect(fetcher.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 });
-
