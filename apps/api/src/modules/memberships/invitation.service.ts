@@ -47,7 +47,7 @@ export class PrismaInvitationStore implements InvitationStore {
   async findByHash(tokenHash: string): Promise<InvitationRecord | undefined> {
     const invitation = await this.database.invitation.findUnique({ where: { tokenHash } });
     if (!invitation) return undefined;
-    return { ...invitation, acceptedBy: invitation.acceptedBy ?? undefined, acceptedAt: invitation.acceptedAt ?? undefined };
+    return { ...invitation, ...(invitation.acceptedBy ? { acceptedBy: invitation.acceptedBy } : {}), ...(invitation.acceptedAt ? { acceptedAt: invitation.acceptedAt } : {}) };
   }
 }
 
