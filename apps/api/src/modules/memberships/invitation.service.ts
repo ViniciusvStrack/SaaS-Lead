@@ -19,6 +19,7 @@ export interface InvitationStore {
   save(invitation: InvitationRecord): Promise<void>;
   findByHash(tokenHash: string): Promise<InvitationRecord | undefined>;
   listByOrganization(organizationId: string): Promise<InvitationRecord[]>;
+  revokeByEmail(organizationId: string, email: string): Promise<boolean>;
 }
 
 @Injectable()
@@ -36,6 +37,8 @@ export class InMemoryInvitationStore implements InvitationStore {
   async listByOrganization(organizationId: string): Promise<InvitationRecord[]> {
     return [...this.invitations.values()].filter((invitation) => invitation.organizationId === organizationId);
   }
+
+  async revokeByEmail(organizationId: string, email: string): Promise<boolean> { const entry = [...this.invitations.entries()].find(([, invitation]) => invitation.organizationId === organizationId && invitation.email === email && !invitation.acceptedAt); if (!entry) return false; this.invitations.delete(entry[0]); return true; }
 }
 
 export class PrismaInvitationStore implements InvitationStore {
@@ -60,6 +63,8 @@ export class PrismaInvitationStore implements InvitationStore {
     const invitations = await this.database.invitation.findMany({ where: { organizationId }, orderBy: { createdAt: "desc" } });
     return invitations.map(({ acceptedBy, acceptedAt, ...base }) => ({ ...base, ...(acceptedBy ? { acceptedBy } : {}), ...(acceptedAt ? { acceptedAt } : {}) }));
   }
+
+  async revokeByEmail(organizationId: string, email: string): Promise<boolean> { const result = await this.database.invitation.deleteMany({ where: { organizationId, email, acceptedAt: null } }); return result.count > 0; }
 }
 
 @Injectable()
@@ -90,4 +95,6 @@ export class InvitationService {
   async list(organizationId: string): Promise<InvitationRecord[]> {
     return this.store.listByOrganization(organizationId);
   }
+
+  async revokeByEmail(organizationId: string, email: string): Promise<boolean> { return this.store.revokeByEmail(organizationId, email); }
 }

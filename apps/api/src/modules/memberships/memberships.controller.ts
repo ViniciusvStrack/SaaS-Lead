@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, Inject, Post } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, Inject, Param, Post } from "@nestjs/common";
 import { readSessionToken } from "../auth/session.service.js";
 import type { SessionService } from "../auth/session.service.js";
 import { InvitationService } from "./invitation.service.js";
@@ -25,6 +25,14 @@ export class MembershipsController {
     const session = await this.sessions.requireSession(readSessionToken(cookie));
     if (session.role !== "OWNER" && session.role !== "ADMIN") throw new ForbiddenException("Membership read requires OWNER or ADMIN");
     return { invitations: await this.invitations.list(session.organizationId) };
+  }
+
+  @Delete("invitations/:email")
+  async revoke(@Headers("cookie") cookie?: string, @Param("email") email?: string) {
+    const session = await this.sessions.requireSession(readSessionToken(cookie));
+    if (session.role !== "OWNER" && session.role !== "ADMIN") throw new ForbiddenException("Membership invite requires OWNER or ADMIN");
+    if (!email) throw new BadRequestException("email is required");
+    return { revoked: await this.invitations.revokeByEmail(session.organizationId, decodeURIComponent(email)) };
   }
 
   @Post("invitations/accept")
