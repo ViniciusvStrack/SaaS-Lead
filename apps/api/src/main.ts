@@ -5,10 +5,12 @@ import { loadConfig } from "@saas-lead/config";
 import { createLogger, withCorrelation } from "@saas-lead/observability";
 
 import { AppModule } from "./app.module.js";
+import { RequestRateLimiter } from "./request-rate-limiter.js";
 
 const config = loadConfig(process.env);
 const logger = createLogger(withCorrelation({}));
 const app = await NestFactory.create(AppModule, { rawBody: true });
+app.use(new RequestRateLimiter().middleware());
 const port = Number(process.env.API_PORT ?? 3001);
 
 let shuttingDown = false;
