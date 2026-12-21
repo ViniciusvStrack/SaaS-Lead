@@ -1,13 +1,12 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, Inject, Param, Post } from "@nestjs/common";
-import { readSessionToken } from "../auth/session.service.js";
-import type { SessionService } from "../auth/session.service.js";
+import { readSessionToken, SessionService } from "../auth/session.service.js";
 import { InvitationService } from "./invitation.service.js";
 
 type CreateInvitationBody = { email?: string; role?: "ADMIN" | "AGENT"; expiresAt?: string };
 
 @Controller("memberships")
 export class MembershipsController {
-  constructor(@Inject(InvitationService) private readonly invitations: InvitationService, private readonly sessions: SessionService) {}
+  constructor(@Inject(InvitationService) private readonly invitations: InvitationService, @Inject(SessionService) private readonly sessions: SessionService) {}
 
   @Post("invitations")
   async create(@Body() body: CreateInvitationBody, @Headers("cookie") cookie?: string) {
