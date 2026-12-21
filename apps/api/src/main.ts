@@ -9,5 +9,18 @@ import { AppModule } from "./app.module.js";
 const config = loadConfig(process.env);
 const logger = createLogger(withCorrelation({}));
 const app = await NestFactory.create(AppModule, { rawBody: true });
-await app.listen(Number(process.env.API_PORT ?? 3001));
+const port = Number(process.env.API_PORT ?? 3001);
+
+let shuttingDown = false;
+const shutdown = async (signal: string) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info("api shutdown requested", { signal });
+  await app.close();
+};
+
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
+process.once("SIGINT", () => void shutdown("SIGINT"));
+
+await app.listen(port);
 logger.info("api ready", { nodeEnv: config.nodeEnv });
