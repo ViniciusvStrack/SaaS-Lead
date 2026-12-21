@@ -1,0 +1,12 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { describe, expect, it, vi } from "vitest";
+import { createTenantContext } from "@saas-lead/database";
+import { PrivacyService } from "../../src/modules/privacy/privacy.service.js";
+const tenant = (organizationId: string, role: "OWNER" | "ADMIN" | "AGENT" = "OWNER") => createTenantContext({ organizationId, userId: "u-1", role });
+const setup = () => { const requests: any[] = []; const store: any = { requests, findRequest: async (o: string, k: string) => requests.find(r => r.organizationId === o && r.requestKey === k) ?? null, createRequest: async (input: any) => { const r = { id: `r-${requests.length + 1}`, ...input }; requests.push(r); return r; }, findRequestForTenant: async (o: string, id: string) => requests.find(r => r.organizationId === o && r.id === id) ?? null, completeDeletion: async (r: any) => Object.assign(r, { status: "COMPLETED", completedAt: new Date() }), exportRecords: async (o: string) => o === "org-a" ? [{ kind: "contact", data: { displayName: "Ana" } }] : [] }; const audit = { record: vi.fn() }; return { service: new PrivacyService(store, audit as any), requests, audit }; };
+describe("privacy API service", () => {
+  it("isolates export by tenant", async () => { const { service } = setup(); expect((await service.exportSubject(tenant("org-a"), "s")).records).toHaveLength(1); expect((await service.exportSubject(tenant("org-b"), "s")).records).toHaveLength(0); });
+  it("requires OWNER or ADMIN for deletion", async () => { const { service } = setup(); await expect(service.requestDeletion(tenant("org-a", "AGENT"), { requestKey: "k", subjectId: "s" })).rejects.toMatchObject({ status: 403 }); });
+  it("is idempotent per tenant and transitions queued to completed", async () => { const { service, requests } = setup(); const a = await service.requestDeletion(tenant("org-a"), { requestKey: "k", subjectId: "s" }); const b = await service.requestDeletion(tenant("org-a"), { requestKey: "k", subjectId: "other" }); expect(b).toBe(a); expect(requests).toHaveLength(1); expect((await service.processDeletion(tenant("org-a"), a.id)).status).toBe("COMPLETED"); });
+  it("does not reveal another tenant request", async () => { const { service } = setup(); const a = await service.requestDeletion(tenant("org-a"), { requestKey: "k", subjectId: "s" }); await expect(service.getRequest(tenant("org-b"), a.id)).rejects.toMatchObject({ status: 404 }); });
+});
