@@ -73,6 +73,7 @@ model Organization {
   subscriptions     Subscription[]
   commercialOutcomes CommercialOutcome[]
   privacyRequests    PrivacyRequest[]
+  invitations        Invitation[]
   retentionPolicy    RetentionPolicy?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
@@ -104,6 +105,21 @@ model AuthLoginToken {
 
   @@index([expiresAt])
   @@index([userId, organizationId, createdAt])
+}
+
+model Invitation {
+  tokenHash      String     @id
+  email          String
+  organizationId String     @db.Uuid
+  role           MemberRole
+  expiresAt      DateTime
+  acceptedBy     String?    @db.Uuid
+  acceptedAt     DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime   @default(now())
+
+  @@unique([organizationId, email, acceptedAt])
+  @@index([organizationId, expiresAt])
 }
 
 model WhatsAppAccount {
