@@ -1,0 +1,29 @@
+import { BadRequestException, Body, Controller, ForbiddenException, Headers, Post } from "@nestjs/common";
+import { createTenantContext } from "@saas-lead/database";
+
+import { readSessionToken, type SessionService } from "../auth/session.service.js";
+import { InvitationService } from "./invitation.service.js";
+
+type CreateInvitationBody = { email?: string; role?: "ADMIN" | "AGENT"; expiresAt?: string };
+
+@Controller("memberships")
+export class MembershipsController {
+  constructor(private readonly invitations: InvitationService, private readonly sessions: SessionService) {}
+
+  @Post("invitations")
+  async create(@Body() body: CreateInvitationBody, @Headers("cookie") cookie?: string) {
+    const session = await this.sessions.requireSession(readSessionToken(cookie));
+    if (session.role !== "OWNER" && session.role !== "ADMIN") throw new ForbiddenException("Membership invite requires OWNER or ADMIN");
+    if (!body.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) throw new BadRequestException("A valid email is required");
+    const expiresAt = body.expiresAt ? new Date(body.expiresAt) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) throw new BadRequestException("expiresAt must be in the future");
+    const token = await this.invitations.create({ email: body.email.toLowerCase(), organizationId: session.organizationId, role: body.role ?? "AGENT", expiresAt });
+    return { accepted: true, ...(process.env.NODE_ENV !== "production" ? { invitationToken: token } : {}) };
+  }
+
+  @Post("invitations/accept")
+  async accept(@Body() body: { token?: string; userId?: string }) {
+    if (!body.token || !body.userId) throw new BadRequestException("token and userId are required");
+    return this.invitations.accept(body.token, body.userId);
+  }
+}

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { createDatabaseClient, type DatabaseClient } from "@saas-lead/database";
 
 import { InvitationService, PrismaInvitationStore } from "./invitation.service.js";
+import { MembershipsController } from "./memberships.controller.js";
 
 @Module({
   providers: [
@@ -9,6 +10,7 @@ import { InvitationService, PrismaInvitationStore } from "./invitation.service.j
     { provide: "INVITATION_STORE", useFactory: (database: DatabaseClient) => new PrismaInvitationStore(database), inject: ["MEMBERSHIPS_DATABASE"] },
     InvitationService,
   ],
+  controllers: [MembershipsController],
   exports: [InvitationService],
 })
 export class MembershipsModule {}
