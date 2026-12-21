@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { MembershipsController } from "../src/modules/memberships/memberships.controller.js";
 
