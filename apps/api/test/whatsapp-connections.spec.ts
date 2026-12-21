@@ -16,9 +16,11 @@ function createController() {
     },
     whatsAppAccount: {
       findMany: vi.fn(),
+      findUnique: vi.fn().mockResolvedValue(undefined),
       upsert: vi.fn(),
     },
     whatsAppNumber: {
+      findUnique: vi.fn().mockResolvedValue(undefined),
       upsert: vi.fn(),
     },
   };
@@ -118,5 +120,15 @@ describe("WhatsAppController connections", () => {
         status: "ACTIVE",
       },
     });
+  });
+
+  it("rejects an account already owned by another organization", async () => {
+    const { controller, database } = createController();
+    database.whatsAppAccount.findUnique.mockResolvedValue({ organizationId: "org-other" });
+
+    await expect(controller.connect("saas_lead_session=session-token", {
+      externalAccountId: "account-1", credentialReference: "secret-ref", externalNumberId: "number-1",
+    })).rejects.toThrow("belongs to another organization");
+    expect(database.whatsAppAccount.upsert).not.toHaveBeenCalled();
   });
 });

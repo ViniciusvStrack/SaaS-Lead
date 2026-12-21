@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, Inject, Post, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, Inject, Post, UnauthorizedException } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
 import { createTenantContext } from "@saas-lead/database";
 import { SessionService } from "../auth/session.service.js";
@@ -17,6 +17,10 @@ export class WhatsAppController {
   async connect(@Headers("cookie") cookie: string | undefined, @Body() body: { externalAccountId?: string; credentialReference?: string; externalNumberId?: string; displayNumber?: string }) {
     const organizationId = await this.organizationId(cookie);
     for (const field of ["externalAccountId", "credentialReference", "externalNumberId"] as const) if (!body[field] || body[field]!.length > 200) throw new BadRequestException(`${field} is required`);
+    const existingAccount = await this.database.whatsAppAccount.findUnique({ where: { externalAccountId: body.externalAccountId! }, select: { organizationId: true } });
+    if (existingAccount && existingAccount.organizationId !== organizationId) throw new ForbiddenException("WhatsApp account belongs to another organization");
+    const existingNumber = await this.database.whatsAppNumber.findUnique({ where: { externalNumberId: body.externalNumberId! }, select: { organizationId: true } });
+    if (existingNumber && existingNumber.organizationId !== organizationId) throw new ForbiddenException("WhatsApp number belongs to another organization");
     const account = await this.database.whatsAppAccount.upsert({ where: { externalAccountId: body.externalAccountId! }, create: { organizationId, externalAccountId: body.externalAccountId!, credentialReference: body.credentialReference! }, update: { organizationId, credentialReference: body.credentialReference!, status: "ACTIVE" } });
     const number = await this.database.whatsAppNumber.upsert({ where: { externalNumberId: body.externalNumberId! }, create: { organizationId, accountId: account.id, externalNumberId: body.externalNumberId!, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}) }, update: { organizationId, accountId: account.id, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}), status: "ACTIVE" } });
     return { accountId: account.id, numberId: number.id, status: "ACTIVE" };
