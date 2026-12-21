@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { Injectable } from "@nestjs/common";
+import type { DatabaseClient } from "@saas-lead/database";
 
 import { hashOpaqueToken, type SessionRole } from "../auth/session.service.js";
 
@@ -29,6 +30,24 @@ export class InMemoryInvitationStore implements InvitationStore {
 
   async findByHash(tokenHash: string): Promise<InvitationRecord | undefined> {
     return this.invitations.get(tokenHash);
+  }
+}
+
+export class PrismaInvitationStore implements InvitationStore {
+  constructor(private readonly database: DatabaseClient) {}
+
+  async save(invitation: InvitationRecord): Promise<void> {
+    await this.database.invitation.upsert({
+      where: { tokenHash: invitation.tokenHash },
+      create: invitation,
+      update: { email: invitation.email, role: invitation.role, expiresAt: invitation.expiresAt, acceptedBy: invitation.acceptedBy ?? null, acceptedAt: invitation.acceptedAt ?? null },
+    });
+  }
+
+  async findByHash(tokenHash: string): Promise<InvitationRecord | undefined> {
+    const invitation = await this.database.invitation.findUnique({ where: { tokenHash } });
+    if (!invitation) return undefined;
+    return { ...invitation, acceptedBy: invitation.acceptedBy ?? undefined, acceptedAt: invitation.acceptedAt ?? undefined };
   }
 }
 
