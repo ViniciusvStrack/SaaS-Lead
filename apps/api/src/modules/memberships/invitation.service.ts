@@ -71,7 +71,7 @@ export class PrismaInvitationStore implements InvitationStore {
 export class InvitationService {
   constructor(
     @Inject("INVITATION_STORE") private readonly store: InvitationStore,
-    private readonly now: () => Date = () => new Date(),
+    @Inject("INVITATION_NOW") private readonly now: () => Date,
   ) {}
 
   async create(input: Omit<InvitationRecord, "tokenHash" | "acceptedAt" | "acceptedBy">): Promise<string> {

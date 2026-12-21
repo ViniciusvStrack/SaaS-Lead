@@ -8,6 +8,7 @@ import { MembershipsController } from "./memberships.controller.js";
   providers: [
     { provide: "MEMBERSHIPS_DATABASE", useFactory: (): DatabaseClient => createDatabaseClient(process.env.DATABASE_URL ?? "") },
     { provide: "INVITATION_STORE", useFactory: (database: DatabaseClient) => new PrismaInvitationStore(database), inject: ["MEMBERSHIPS_DATABASE"] },
+    { provide: "INVITATION_NOW", useValue: () => new Date() },
     InvitationService,
   ],
   controllers: [MembershipsController],
