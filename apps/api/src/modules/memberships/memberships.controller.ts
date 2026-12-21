@@ -21,7 +21,7 @@ export class MembershipsController {
   }
 
   @Post("invitations/accept")
-  async accept(@Body() body: { token?: string }, @Headers("cookie") cookie?: string) {
+  async accept(@Body() body: { token?: string; userId?: string }, @Headers("cookie") cookie?: string) {
     if (!body.token) throw new BadRequestException("token is required");
     const session = await this.sessions.requireSession(readSessionToken(cookie));
     return this.invitations.accept(body.token, session.userId);
