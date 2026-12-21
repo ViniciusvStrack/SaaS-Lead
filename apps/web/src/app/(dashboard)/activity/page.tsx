@@ -1,4 +1,7 @@
+"use client";
 import Link from "next/link";
+import { useState } from "react";
+import { requestPrivacyAction, type PrivacyAction } from "../../../lib/privacy";
 import "./activity.css";
 
 const events = [
@@ -8,6 +11,15 @@ const events = [
 ];
 
 export default function ActivityPage() {
+  const [pending, setPending] = useState<PrivacyAction | null>(null);
+  const [message, setMessage] = useState("");
+  async function act(action: PrivacyAction) {
+    if (action === "delete" && !window.confirm("Confirmar a solicitação de exclusão dos seus dados?")) return;
+    setPending(action); setMessage("");
+    try { const result = await requestPrivacyAction(action); setMessage(`${action === "export" ? "Exportação solicitada" : "Exclusão solicitada"}${result.protocol ? ` · Protocolo ${result.protocol}` : ""}.`); }
+    catch { setMessage("Não foi possível concluir a solicitação. Tente novamente."); }
+    finally { setPending(null); }
+  }
   return <main className="activity-page">
     <nav><Link href="/">← Visão geral</Link><span>Dados demonstrativos</span></nav>
     <header><p className="activity-eyebrow">CONTROLE E CONFIANÇA</p><h1>Resultados e atividade</h1><p>Indicadores comerciais com evidência e um histórico operacional pronto para auditoria.</p></header>
@@ -17,8 +29,8 @@ export default function ActivityPage() {
       <article><span>Taxa de entrega</span><strong>96,8%</strong><small>Últimos 30 dias</small></article>
     </section>
     <section className="activity-grid">
-      <article className="activity-panel"><div className="activity-title"><span><b>Atividade recente</b><small>Eventos sem conteúdo sensível</small></span><button>Exportar relatório</button></div>{events.map(([title, detail, time, tone]) => <div className="activity-event" key={title}><i className={tone}/><span><b>{title}</b><small>{detail}</small></span><time>{time}</time></div>)}</article>
-      <aside className="privacy-panel"><span>PRIVACIDADE</span><h2>Direitos do titular</h2><p>Exporte ou solicite a exclusão com protocolo, trilha de auditoria e análise de retenção legal.</p><button>Exportar dados</button><button className="secondary">Solicitar exclusão</button><small>Prazo e identidade devem ser validados antes do processamento.</small></aside>
+      <article className="activity-panel"><div className="activity-title"><span><b>Atividade recente</b><small>Eventos sem conteúdo sensível</small></span><button type="button" onClick={() => act("export")} disabled={pending !== null}>{pending === "export" ? "Exportando…" : "Exportar relatório"}</button></div>{events.map(([title, detail, time, tone]) => <div className="activity-event" key={title}><i className={tone}/><span><b>{title}</b><small>{detail}</small></span><time>{time}</time></div>)}</article>
+      <aside className="privacy-panel" aria-describedby="privacy-help"><span>PRIVACIDADE</span><h2>Direitos do titular</h2><p id="privacy-help">Exporte ou solicite a exclusão com protocolo, trilha de auditoria e análise de retenção legal.</p><button type="button" onClick={() => act("export")} disabled={pending !== null}>{pending === "export" ? "Exportando…" : "Exportar dados"}</button><button type="button" className="secondary" onClick={() => act("delete")} disabled={pending !== null}>{pending === "delete" ? "Solicitando…" : "Solicitar exclusão"}</button><small>Prazo e identidade devem ser validados antes do processamento.</small>{message && <p role="status" aria-live="polite">{message}</p>}</aside>
     </section>
   </main>;
 }
