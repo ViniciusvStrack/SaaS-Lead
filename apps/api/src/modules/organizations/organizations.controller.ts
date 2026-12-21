@@ -3,14 +3,13 @@ import { createTenantContext } from "@saas-lead/database";
 
 import type { BusinessSettingsUpdate } from "./organization.repository.js";
 import type { OrganizationsService } from "./organizations.service.js";
-import { readSessionToken } from "../auth/session.service.js";
-import type { SessionService } from "../auth/session.service.js";
+import { readSessionToken, SessionService } from "../auth/session.service.js";
 
 @Controller("organizations")
 export class OrganizationsController {
   constructor(
     @Inject("ORGANIZATIONS_SERVICE") private readonly organizations: OrganizationsService,
-    private readonly sessions: SessionService,
+    @Inject(SessionService) private readonly sessions: SessionService,
   ) {}
 
   @Get("current/settings")
