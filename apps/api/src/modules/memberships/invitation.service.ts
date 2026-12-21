@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
 
 import { hashOpaqueToken, type SessionRole } from "../auth/session.service.js";
@@ -55,7 +55,7 @@ export class PrismaInvitationStore implements InvitationStore {
 @Injectable()
 export class InvitationService {
   constructor(
-    private readonly store: InvitationStore,
+    @Inject("INVITATION_STORE") private readonly store: InvitationStore,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
