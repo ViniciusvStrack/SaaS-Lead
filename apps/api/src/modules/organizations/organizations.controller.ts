@@ -63,6 +63,15 @@ export class OrganizationsController {
       if (value !== undefined && (typeof value !== "string" || value.length > 500)) throw new BadRequestException(`${field} must be a string with at most 500 characters`);
     }
     if (body.timezone !== undefined && !/^[A-Za-z_]+\/[A-Za-z_]+$/.test(body.timezone)) throw new BadRequestException("Invalid timezone");
+    if (body.businessHours !== undefined) {
+      if (!Array.isArray(body.businessHours) || body.businessHours.length > 7) throw new BadRequestException("Invalid business hours");
+      for (const period of body.businessHours) {
+        if (!period || typeof period.day !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(period.opensAt) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(period.closesAt) || period.opensAt >= period.closesAt) {
+          throw new BadRequestException("Invalid business hours");
+        }
+      }
+    }
+    if (body.allowDiscounts !== undefined && typeof body.allowDiscounts !== "boolean") throw new BadRequestException("allowDiscounts must be boolean");
     return {
       ...(body.description !== undefined ? { description: body.description } : {}),
       ...(body.industry !== undefined ? { industry: body.industry } : {}),
