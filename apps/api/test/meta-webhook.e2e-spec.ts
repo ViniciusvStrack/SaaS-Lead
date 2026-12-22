@@ -34,4 +34,20 @@ describe("Meta webhook inbox", () => {
     const inbox = new WebhookInbox(secret, new InMemoryNumberDirectory({}), new InMemoryInboxStore());
     await expect(inbox.accept(payload, sign(payload))).resolves.toEqual({ accepted: false, reason: "unknown_phone_number" });
   });
+
+  it("persists every message and status in a multi-item delivery", async () => {
+    const store = new InMemoryInboxStore();
+    const multi = Buffer.from(JSON.stringify({ entry: [{ id: "entry-1", changes: [{ value: { metadata: { phone_number_id: "phone-1" }, messages: [{ id: "message-1" }, { id: "message-2" }], statuses: [{ id: "status-1" }] } }] }] }));
+    const inbox = new WebhookInbox(secret, new InMemoryNumberDirectory({ "phone-1": "org-a" }), store);
+    await expect(inbox.accept(multi, sign(multi))).resolves.toEqual({ accepted: true, duplicate: false });
+    expect([...store.events.keys()]).toEqual(["message-1", "message-2", "status-1"]);
+  });
+
+  it("rejects stale and future-dated items before writing any event", async () => {
+    const store = new InMemoryInboxStore();
+    const stale = Buffer.from(JSON.stringify({ entry: [{ changes: [{ value: { metadata: { phone_number_id: "phone-1" }, messages: [{ id: "old", timestamp: String(Math.floor(Date.now() / 1000) - 3600) }] } }] }] }));
+    const inbox = new WebhookInbox(secret, new InMemoryNumberDirectory({ "phone-1": "org-a" }), store);
+    await expect(inbox.accept(stale, sign(stale))).resolves.toEqual({ accepted: false, reason: "stale_or_future_event" });
+    expect(store.events.size).toBe(0);
+  });
 });

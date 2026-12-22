@@ -79,11 +79,13 @@ export class SubscriptionsController {
   async webhook(@Query("data.id") dataId: string | undefined, @Query("id") eventId: string | undefined, @Headers("x-signature") signature: string | undefined, @Headers("x-request-id") requestId: string | undefined, @Body() body: { id?: string; date_created?: string; data?: { id?: string }; external_reference?: string; action?: string; type?: string }) {
     const resourceId = dataId ?? body.data?.id;
     if (!resourceId || !eventId || !this.verifySignature(signature, requestId, resourceId)) throw new UnauthorizedException("Invalid Mercado Pago webhook signature");
+    const eventCreatedAt = parseWebhookDate(body.date_created);
+    if (!eventCreatedAt || !isWithinReplayWindow(eventCreatedAt)) throw new UnauthorizedException("Invalid or expired Mercado Pago webhook timestamp");
     const subscription = await this.provider.getSubscription(resourceId);
     const organizationId = subscription.organizationId;
     if (!organizationId) return { received: true, ignored: true };
     const status = mapStatus(subscription.status ?? body.action);
-    await this.store.recordEvent({ externalEventId: eventId, externalSubscriptionId: resourceId, eventCreatedAt: body.date_created ? new Date(body.date_created) : new Date(), payload: body, status, organizationId });
+    await this.store.recordEvent({ externalEventId: eventId, externalSubscriptionId: resourceId, eventCreatedAt, payload: body, status, organizationId });
     return { received: true };
   }
 
@@ -92,11 +94,26 @@ export class SubscriptionsController {
     const values = Object.fromEntries(signature.split(",").map((item) => item.split("=", 2) as [string, string]));
     const ts = values.ts; const v1 = values.v1;
     if (!ts || !v1 || !/^[a-f\d]{64}$/i.test(v1)) return false;
+    const timestamp = Number(ts);
+    if (!Number.isInteger(timestamp) || !isWithinReplayWindow(new Date(timestamp * 1000))) return false;
     const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
     const expected = createHmac("sha256", this.webhookSecret).update(manifest).digest();
     const received = Buffer.from(v1, "hex");
     return received.length === expected.length && timingSafeEqual(received, expected);
   }
+}
+
+const MERCADO_PAGO_REPLAY_WINDOW_MS = 10 * 60 * 1000;
+
+export function parseWebhookDate(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+export function isWithinReplayWindow(date: Date, now = Date.now()): boolean {
+  const age = now - date.getTime();
+  return age <= MERCADO_PAGO_REPLAY_WINDOW_MS && age >= -MERCADO_PAGO_REPLAY_WINDOW_MS;
 }
 
 function mapStatus(action: string | undefined): "ACTIVE" | "PAST_DUE" | "CANCELED" | "INCOMPLETE" | "TRIALING" {
