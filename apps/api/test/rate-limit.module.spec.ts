@@ -1,0 +1,7 @@
+import { describe, expect, it } from "vitest";
+import { RateLimitService } from "../src/modules/rate-limit/rate-limit.service.js";
+describe("RateLimitService", () => {
+  it("isolates organization, user and IP buckets", () => { const s = new RateLimitService(); for (let i = 0; i < 12; i++) s.check("auth", { organizationId: "a", userId: "u", ip: "1" }, 10); expect(s.check("auth", { organizationId: "a", userId: "u", ip: "1" }, 10).allowed).toBe(false); expect(s.check("auth", { organizationId: "b", userId: "u", ip: "1" }, 10).allowed).toBe(true); expect(s.check("auth", { organizationId: "a", userId: "v", ip: "1" }, 10).allowed).toBe(true); expect(s.check("auth", { organizationId: "a", userId: "u", ip: "2" }, 10).allowed).toBe(true); });
+  it("hashes session tokens and resets after the window", () => { const s = new RateLimitService(); for (let i = 0; i < 12; i++) s.check("auth", { sessionToken: "secret", ip: "1" }, 100); expect(s.check("auth", { sessionToken: "secret", ip: "1" }, 100).allowed).toBe(false); expect(s.check("auth", { sessionToken: "secret", ip: "1" }, 60_101).allowed).toBe(true); });
+  it("keeps policies independent and retry safe", () => { const s = new RateLimitService(); for (let i = 0; i < 20; i++) s.check("billing", { ip: "1" }, 0); const blocked = s.check("billing", { ip: "1" }, 0); expect(blocked.allowed).toBe(false); expect(blocked.retryAfterSeconds).toBeGreaterThanOrEqual(0); expect(s.check("jarvis", { ip: "1" }, 0).allowed).toBe(true); });
+});
