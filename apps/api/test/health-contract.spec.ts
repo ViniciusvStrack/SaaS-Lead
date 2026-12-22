@@ -18,13 +18,24 @@ describe("health contract", () => {
   });
   it("returns a stable ready shape", async () => {
     const controller = await createController(async () => true, async () => true);
-    const result = await controller.ready();
-    expect(result).toMatchObject({ status: "ready", ready: true, dependencies: { database: true, redis: true } });
+    const result = await controller.ready("corr-health-1");
+    expect(result).toMatchObject({ status: "ready", ready: true, correlationId: "corr-health-1", dependencies: { database: true, redis: true } });
     expect(result.latencyMs).toEqual({ database: expect.any(Number), redis: expect.any(Number) });
   });
   it("does not expose probe errors or secrets", async () => {
     const controller = await createController(async () => { throw new Error("postgres://user:password@host/db"); }, async () => true);
-    await expect(controller.ready()).rejects.toMatchObject({ status: 503, response: { status: "not_ready", ready: false, dependencies: { database: false, redis: true } } });
-    try { await controller.ready(); } catch (error) { expect(JSON.stringify(error)).not.toContain("password"); }
+    await expect(controller.ready("corr-error-1")).rejects.toMatchObject({ status: 503, response: { status: "not_ready", ready: false, correlationId: "corr-error-1", dependencies: { database: false, redis: true } } });
+    try { await controller.ready("corr-error-2"); } catch (error) { expect(JSON.stringify(error)).not.toContain("password"); }
+  });
+  it("fails closed when a dependency never responds", async () => {
+    const controller = await createController(() => new Promise<boolean>(() => undefined), async () => true);
+    const started = Date.now();
+    await expect(controller.ready("corr-timeout-1")).rejects.toMatchObject({ status: 503, response: { status: "not_ready", dependencies: { database: false, redis: true }, correlationId: "corr-timeout-1" } });
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+  it("does not leak arbitrary correlation input", async () => {
+    const controller = await createController(async () => true, async () => true);
+    const result = await controller.ready("  corr-safe  ");
+    expect(result.correlationId).toBe("corr-safe");
   });
 });
