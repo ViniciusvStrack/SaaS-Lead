@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validateCallBody, validateCallCommandBody, validateCalendarBody, validateConfirmationBody, validateDecisionBody } from "../src/modules/jarvis/jarvis.input.js";
+import { validateCallBody, validateCallCommandBody, validateCalendarBody, validateConfirmationBody, validateDecisionBody, validateFailureReportBody } from "../src/modules/jarvis/jarvis.input.js";
 
 describe("JARVIS input hardening", () => {
+  it("validates failure reports without manufacturing optional fields", () => {
+    expect(validateFailureReportBody({ operation: "provider.timeout" })).toEqual({ operation: "provider.timeout" });
+    expect(() => validateFailureReportBody({ operation: "x", retryable: "yes" })).toThrow();
+  });
   it("rejects unknown and tenant-spoofing fields", () => {
     expect(() => validateConfirmationBody({ actionType: "DELETE", targetId: "x", targetType: "record", organizationId: "other" })).toThrow();
     expect(() => validateCallBody({ phoneNumber: "+5511999999999", direction: "INBOUND", status: "RINGING", injected: true })).toThrow();
