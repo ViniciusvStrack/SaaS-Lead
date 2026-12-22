@@ -28,7 +28,7 @@ logs ou em `git grep` fora de `.env.example`/documentação.
 1. Fixar o SHA e registrar executor, horário e janela de mudança.
 2. Confirmar `Quality Gate` e `CI` verdes no mesmo SHA.
 3. Aplicar migrations compatíveis; nunca usar comandos destrutivos automáticos.
-4. Executar `/health` e `/ready`; registrar respostas sem dados sensíveis.
+4. Executar `/health` e `/health/ready`; registrar respostas sem dados sensíveis.
 5. Executar smoke autenticado de login, tenant, WhatsApp, billing, worker e JARVIS.
 6. Confirmar backup recente e restore testado em ambiente isolado.
 7. Obter aprovação humana e manter `productionApproved=false` até anexar evidências.
@@ -42,7 +42,7 @@ ou indisponibilidade sustentada do fluxo crítico.
 1. Registrar incidente, SHA ativo, sintomas e responsável.
 2. Pausar consumidores/escritas somente quando houver risco de integridade.
 3. Reimplantar o último SHA saudável; não fazer `push --force` nem apagar histórico.
-4. Validar `/health`, `/ready` e o smoke mínimo.
+4. Validar `/health`, `/health/ready` e o smoke mínimo.
 5. Para schema incompatível, aplicar migration corretiva compatível; não reverter
    migration destrutiva automaticamente.
 6. Restaurar backup em banco isolado se necessário e medir o tempo de recuperação.

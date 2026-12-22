@@ -40,9 +40,9 @@ manifesto e os endpoints nesta ordem:
 ```text
 render blueprints validate infra/deploy/render.yaml
 curl.exe -f https://<api>/health
-curl.exe -f https://<api>/ready
+curl.exe -f https://<api>/health/ready
 ```
 
-`/health` confirma que o processo está vivo. `/ready` só retorna sucesso quando
+`/health` confirma que o processo está vivo. `/health/ready` só retorna sucesso quando
 PostgreSQL e Redis estão acessíveis. O checklist de variáveis obrigatórias e de
 release está em `docs/runbooks/deploy.md`.

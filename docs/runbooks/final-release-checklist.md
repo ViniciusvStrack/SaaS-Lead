@@ -47,7 +47,7 @@ Este checklist é o gate operacional antes de declarar o SaaS Lead aprovado para
 - [ ] `pnpm test` e `pnpm test:system` passam; testes dependentes de banco/cache usam serviços reais de staging.
 - [ ] `git diff --check` passa no SHA de release.
 - [ ] `GET /health` retorna HTTP 200 sem depender de banco/cache.
-- [ ] `GET /ready` retorna HTTP 200 com `database: true` e `redis: true`.
+- [ ] `GET /health/ready` retorna HTTP 200 com `database: true` e `redis: true`.
 - [ ] Login cria sessão segura; sessão expirada e acesso sem sessão retornam 401.
 - [ ] Isolamento negativo confirma que uma organização não lê ou altera dados de outra em API, worker, exportação e cache.
 - [ ] Onboarding, dashboard, configurações e conexão WhatsApp passam no smoke desktop e mobile.
@@ -73,7 +73,7 @@ Registrar horário, ambiente, executor e evidência de cada passo:
 6. Aprovar/enviar uma mensagem de teste somente com confirmação e verificar reconciliação de status.
 7. Criar checkout Mercado Pago de teste/live conforme o ambiente e confirmar retorno seguro.
 8. Entregar webhook de assinatura duplicado e fora de ordem; confirmar idempotência e estado final correto.
-9. Confirmar `/health`, `/ready`, logs sem secrets e alertas esperados.
+9. Confirmar `/health`, `/health/ready`, logs sem secrets e alertas esperados.
 
 ## Critérios de rollback
 
@@ -81,7 +81,7 @@ Iniciar rollback ou colocar o serviço em manutenção se ocorrer qualquer um de
 
 - perda de dados, mistura entre tenants ou autorização indevida;
 - webhook ou worker duplicando cobrança, envio ou alteração de estado;
-- `/ready` indisponível de forma sustentada após o período acordado;
+- `/health/ready` indisponível de forma sustentada após o período acordado;
 - falha de login, checkout, recebimento Meta ou fluxo crítico do cliente;
 - exposição de secret/PII, erro de configuração ou incidente P0/P1;
 - migration incompatível ou restore sem evidência de sucesso.
@@ -90,7 +90,7 @@ Procedimento:
 
 1. Registrar incidente, horário, SHA ativo e responsável.
 2. Pausar ações de escrita/worker se houver risco de integridade.
-3. Reimplantar o último SHA saudável e verificar `/health`/`/ready`.
+3. Reimplantar o último SHA saudável e verificar `/health`/`/health/ready`.
 4. Nunca reverter migration destrutiva automaticamente; aplicar migration corretiva compatível.
 5. Se necessário, restaurar backup em banco isolado seguindo `backup-restore.md`.
 6. Reexecutar smoke tests, comunicar o resultado e manter `productionApproved=false` até revisão.
@@ -102,7 +102,7 @@ Com base nas evidências locais disponíveis, não declarar produção aprovada 
 - staging/Render realmente provisionado;
 - todas as variáveis acima cadastradas com valores válidos e sem placeholders;
 - Node na faixa suportada e CI completo verde;
-- PostgreSQL/Redis reais, migrations e `/ready` validados;
+- PostgreSQL/Redis reais, migrations e `/health/ready` validados;
 - restore de backup medido;
 - smoke real de Meta, Mercado Pago, filas/dead-letter e isolamento multi-tenant;
 - alertas, plantão, revisão de segurança/LGPD e beta controlado concluídos.
