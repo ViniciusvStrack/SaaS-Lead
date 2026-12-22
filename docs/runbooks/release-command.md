@@ -30,7 +30,7 @@ git diff --check
 
 As URLs acima são exemplos e não afirmam que staging existe. Substitua-as apenas pelas URLs HTTPS confirmadas no registro do release. Sem as duas variáveis, os checks HTTP são pulados; isso não é aprovação de staging.
 
-O smoke HTTP verifica `/`, `/site`, `/login`, `/onboarding`, `/health` e `/health/ready`. Em staging, as duas variáveis são obrigatórias.
+O smoke de API em `tests/system/staging-smoke.spec.ts` usa `SMOKE_API_BASE_URL` e verifica `/health`, `/health/ready` e contratos autenticados. O smoke de páginas web usa `SMOKE_WEB_BASE_URL` quando configurado; a ausência de qualquer variável causa `skipped`, nunca aprovação.
 
 ## Decisão GO/NO-GO
 
@@ -47,6 +47,13 @@ placeholder, serviço não provisionado ou evidência ausente é **NO-GO**.
 - Login, isolamento entre dois tenants, onboarding, WhatsApp e billing testados com contas de teste.
 - Backup/restore cronometrados, alertas recebidos e rollback ensaiado.
 - Aprovação explícita de engenharia, segurança, privacidade e negócio.
+
+### Decisão GO/NO-GO
+
+Marque `GO` somente quando todos os itens tiverem evidência no mesmo SHA,
+nenhum teste obrigatório estiver `skipped` e não houver incidente P0/P1 aberto.
+Qualquer falha, placeholder, readiness diferente de HTTP 200 ou evidência ausente
+resulta em `NO-GO`, com responsável e próxima evidência registrados.
 
 Marque um gate somente com evidência anexada (saída, timestamp, executor e URL ou identificador). Falha em qualquer comando ou evidência ausente bloqueia o lançamento.
 

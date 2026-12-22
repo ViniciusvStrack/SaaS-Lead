@@ -33,6 +33,14 @@ logs ou em `git grep` fora de `.env.example`/documentação.
 6. Confirmar backup recente e restore testado em ambiente isolado.
 7. Obter aprovação humana e manter `productionApproved=false` até anexar evidências.
 
+### Decisão GO/NO-GO
+
+`GO` exige configuração validada, CI e Quality Gate verdes no mesmo SHA,
+`/health/ready` HTTP 200 com banco e Redis, smoke crítico completo,
+backup/restore comprovados, alertas ativos e aprovação humana registrada.
+Qualquer falha, teste obrigatório pulado, placeholder, segredo exposto ou
+incidente P0/P1 aberto exige `NO-GO`.
+
 ## Rollback
 
 Acionar rollback quando houver mistura entre tenants, autorização indevida,

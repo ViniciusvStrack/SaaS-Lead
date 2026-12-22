@@ -21,6 +21,9 @@ O smoke test executou os checks de saúde/readiness sem credenciais. Os grupos a
 
 ## Próxima execução em staging
 
+Para o gate de staging, qualquer `skipped` obrigatório ou `config:check:staging`
+bloqueado é `NO-GO`; `skipped` só é aceitável no diagnóstico local.
+
 Configure as variáveis no secret manager do ambiente de staging, sem colocá-las no Git, e execute:
 
 ```powershell

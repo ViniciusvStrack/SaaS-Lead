@@ -13,6 +13,9 @@ Defina as variáveis apenas no processo local do executor, nunca em commits, log
 
 Sem `SMOKE_API_BASE_URL`, todos os checks HTTP são pulados com mensagem segura. Sem `SMOKE_SESSION_COOKIE`, os checks autenticados são pulados. Os checks de privacidade exigem ainda os identificadores sintéticos correspondentes.
 
+Este arquivo cobre somente a API. A validação de páginas web é complementar e
+fica descrita em `release-command.md`; `skipped` não representa aprovação.
+
 ## Execução
 
 ```powershell
@@ -43,4 +46,7 @@ serviços, credenciais de teste ou evidência do SHA, a decisão é **NO-GO**.
 
 ## Critérios de falha
 
-Falhe o release se health não responder 200, se a sessão de teste não autenticar, se um endpoint retornar credencial/PII proibida ou se o tenant autenticado não puder acessar somente seus próprios contratos. Readiness pode retornar 503 quando uma dependência estiver indisponível, mas isso deve ser tratado como bloqueio operacional e não como aprovação.
+Falhe o release se health não responder 200, se readiness não responder 200 no
+ambiente saudável, se a sessão não autenticar, se houver credencial/PII proibida
+ou quebra de isolamento. `skipped` por falta de configuração é diagnóstico local,
+mas `NO-GO` em staging; readiness 503 é bloqueio operacional.
