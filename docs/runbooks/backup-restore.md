@@ -50,6 +50,15 @@ node scripts/backup-restore-check.mjs restore-check --confirm-temporary-target
 
 O script bloqueia produção, exige o marcador de confirmação, usa `--no-owner/--no-privileges` e só atua no alvo temporário fornecido. A validação pós-restore consulta somente a identidade do banco; aplique migrations e execute os smoke tests separadamente. Não use `--clean`, `--create`, `TRUNCATE`, `DELETE` ou `DROP` neste procedimento.
 
+## Comandos permitidos durante a auditoria
+
+Antes de qualquer decisão de promoção, prefira comandos read-only: `pg_restore
+--list`, `psql --command "SELECT current_database(), pg_is_in_recovery();"`,
+`SELECT` de contagens agregadas por organização e comparação de checksums. Não
+use `DROP`, `TRUNCATE`, `DELETE`, `--clean` ou `--create` no preflight. Nomeie o
+alvo com `test`, `staging`, `restore` ou `tmp`; nomes `prod`, `primary` e `live`
+são bloqueados automaticamente.
+
 ## Exercício
 
 Em 2026-10-01 foi feita revisão tabletop do procedimento. Um teste completo não foi declarado: exige backup real e staging provisionado na etapa de entrega.
