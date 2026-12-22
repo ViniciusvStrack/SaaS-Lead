@@ -12,7 +12,14 @@ describe("tenant-scoped relation migration", () => {
     const sql = await readFile(migrationPath, "utf8");
 
     expect(sql).toContain("RAISE EXCEPTION 'tenant constraint migration blocked");
-    expect(sql).toContain("WhatsAppNumber_accountId_organizationId_fkey");
+    const whatsappOwnershipMigration = await readFile(
+      resolve(
+        process.cwd(),
+        "prisma/migrations/20261222170000_whatsapp_ownership_constraints/migration.sql",
+      ),
+      "utf8",
+    );
+    expect(whatsappOwnershipMigration).toContain("WhatsAppNumber_accountId_organizationId_fkey");
     expect(sql).toContain("Conversation_contactId_organizationId_fkey");
     expect(sql).toContain("Opportunity_conversationId_organizationId_fkey");
     expect(sql).toContain("OutboundMessage_conversationId_organizationId_fkey");
