@@ -9,8 +9,9 @@ export default function OnboardingForm({ planCode }: { planCode: string | undefi
     setSaving(true); setError("");
     try {
       const response = await fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim(), industry: industry.trim(), description: description.trim(), tone, timezone, allowDiscounts, planCode, businessHours: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"].map((day) => ({ day, opensAt, closesAt })) }) });
+      if (response.status === 401) { window.location.href = "/login?next=%2Fonboarding"; return; }
       if (!response.ok) throw new Error("settings request failed");
-      window.location.href = "/settings/whatsapp";
+      window.location.href = "/";
     } catch { setError("Não foi possível salvar. Verifique sua sessão e tente novamente."); }
     finally { setSaving(false); }
   }
