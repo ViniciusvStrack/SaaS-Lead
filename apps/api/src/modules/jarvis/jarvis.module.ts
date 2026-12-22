@@ -1,10 +1,12 @@
 import { Inject, Module, type OnModuleDestroy } from "@nestjs/common";
 import { createDatabaseClient, type DatabaseClient } from "@saas-lead/database";
 import { PolicyEngine } from "@saas-lead/policy";
-import { AuditDecisionService, InMemoryAuditDecisionRepository } from "../audit/audit-decision.service.js";
+import { AuditDecisionService } from "../audit/audit-decision.service.js";
+import { PrismaAuditDecisionRepository } from "../audit/prisma-audit-decision.repository.js";
 import { CalendarService } from "../calendar/calendar.service.js";
 import { PrismaCalendarRepository } from "../calendar/prisma-calendar.repository.js";
-import { ConfirmationService, InMemoryConfirmationStore } from "../approval/confirmation.service.js";
+import { ConfirmationService } from "../approval/confirmation.service.js";
+import { PrismaConfirmationStore } from "../approval/prisma-confirmation.store.js";
 import { DailyReportService } from "./daily-report.service.js";
 import { TasksService } from "../tasks/tasks.service.js";
 import { PrismaTaskRepository } from "../tasks/prisma-task.repository.js";
@@ -16,10 +18,10 @@ const noOpProvider = { sendMessage: async () => ({ messageId: "local", status: "
 @Module({
   providers: [
     PolicyEngine,
-    { provide: AuditDecisionService, useFactory: () => new AuditDecisionService(new InMemoryAuditDecisionRepository()) },
+    { provide: AuditDecisionService, useFactory: (database: DatabaseClient) => new AuditDecisionService(new PrismaAuditDecisionRepository(database)), inject: ["JARVIS_DATABASE"] },
     { provide: "JARVIS_DATABASE", useFactory: () => createDatabaseClient(process.env.DATABASE_URL ?? "") },
     { provide: CalendarService, useFactory: (database: DatabaseClient) => new CalendarService(new PrismaCalendarRepository(database)), inject: ["JARVIS_DATABASE"] },
-    { provide: ConfirmationService, useFactory: () => new ConfirmationService(new InMemoryConfirmationStore()) },
+    { provide: ConfirmationService, useFactory: (database: DatabaseClient) => new ConfirmationService(new PrismaConfirmationStore(database)), inject: ["JARVIS_DATABASE"] },
     { provide: DailyReportService, useFactory: () => new DailyReportService(emptyReportRepository) },
     { provide: TasksService, useFactory: (database: DatabaseClient) => new TasksService(new PrismaTaskRepository(database)), inject: ["JARVIS_DATABASE"] },
     { provide: TelephonyService, useFactory: () => new TelephonyService(noOpProvider, new InMemoryCallRepository()) },
