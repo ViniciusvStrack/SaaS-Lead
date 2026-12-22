@@ -27,7 +27,7 @@ export class PrismaOpportunityRuntime {
       await this.database.$transaction(async (transaction) => {
         const existing = await transaction.opportunity.findUnique({ where: { organizationId_deduplicationKey: { organizationId: job.organizationId, deduplicationKey: candidate.deduplicationKey } } });
         if (existing) return;
-        await transaction.opportunity.create({ data: { organizationId: job.organizationId, conversationId: job.conversationId, deduplicationKey: candidate.deduplicationKey, type: candidate.type, priority: candidate.priority, knownValue: candidate.knownValue, ruleVersion: candidate.ruleVersion, evidence: candidate.evidence, events: { create: { organizationId: job.organizationId, type: "DETECTED" } } } });
+        await transaction.opportunity.create({ data: { organizationId: job.organizationId, conversationId: job.conversationId, deduplicationKey: candidate.deduplicationKey, type: candidate.type, priority: candidate.priority, knownValue: candidate.knownValue, ruleVersion: candidate.ruleVersion, evidence: candidate.evidence, events: { create: { type: "DETECTED" } } } });
       }, { isolationLevel: "Serializable" });
     }
     return candidates;

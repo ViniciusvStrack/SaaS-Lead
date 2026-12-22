@@ -1,5 +1,5 @@
 import Link from "next/link";
-import "../../../../(onboarding)/onboarding/onboarding.css";
+import "../../../(onboarding)/onboarding/onboarding.css";
 import WhatsAppConnectionForm from "./whatsapp-connection-form";
 
 export default function WhatsAppSettingsPage() {
