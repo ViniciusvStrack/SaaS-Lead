@@ -1,0 +1,19 @@
+import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Query } from "@nestjs/common";
+import { SessionService, readSessionToken } from "../auth/session.service.js";
+import { TasksService } from "../tasks/tasks.service.js";
+import { CalendarService } from "../calendar/calendar.service.js";
+import { ConfirmationService } from "../approval/confirmation.service.js";
+import { AuditDecisionService } from "../audit/audit-decision.service.js";
+
+@Controller("jarvis")
+export class JarvisController {
+  constructor(@Inject(SessionService) private readonly sessions: SessionService, @Inject(TasksService) private readonly tasks: TasksService, @Inject(CalendarService) private readonly calendar: CalendarService, @Inject(ConfirmationService) private readonly confirmations: ConfirmationService, @Inject(AuditDecisionService) private readonly audit: AuditDecisionService) {}
+  @Post("tasks/from-opportunity") async createTask(@Headers("cookie") cookie: string | undefined, @Body() body: Record<string, unknown>) { const session = await this.session(cookie); return this.tasks.createFromOpportunity({ ...body, organizationId: session.organizationId } as never); }
+  @Post("calendar/events") async createEvent(@Headers("cookie") cookie: string | undefined, @Body() body: Record<string, unknown>) { const session = await this.session(cookie); return this.calendar.create({ ...body, organizationId: session.organizationId, startDate: new Date(String(body.startDate)), endDate: new Date(String(body.endDate)) } as never); }
+  @Get("calendar/events") async listEvents(@Headers("cookie") cookie: string | undefined, @Query("from") from: string, @Query("to") to: string) { const session = await this.session(cookie); return this.calendar.list(session.organizationId, new Date(from), new Date(to)); }
+  @Delete("calendar/events/:id") async deleteEvent(@Headers("cookie") cookie: string | undefined, @Param("id") id: string) { const session = await this.session(cookie); await this.calendar.delete(session.organizationId, id); return { deleted: true }; }
+  @Post("confirmations") async requestConfirmation(@Headers("cookie") cookie: string | undefined, @Body() body: Record<string, unknown>) { const session = await this.session(cookie); return this.confirmations.request({ ...body, organizationId: session.organizationId, actorId: session.userId } as never); }
+  @Post("confirmations/:id/decision") async decide(@Headers("cookie") cookie: string | undefined, @Param("id") id: string, @Body() body: Record<string, unknown>) { const session = await this.session(cookie); return this.confirmations.decide({ ...body, confirmationId: id, organizationId: session.organizationId, actorId: session.userId } as never); }
+  @Get("audit") async listAudit(@Headers("cookie") cookie: string | undefined, @Query("actorId") actorId?: string, @Query("targetId") targetId?: string) { const session = await this.session(cookie); return this.audit.list(session.organizationId, { ...(actorId ? { actorId } : {}), ...(targetId ? { targetId } : {}) }); }
+  private session(cookie?: string) { return this.sessions.requireSession(readSessionToken(cookie)); }
+}

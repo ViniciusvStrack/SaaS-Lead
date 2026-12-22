@@ -11,11 +11,15 @@ import { DailyReportService } from "./daily-report.service.js";
 import { TasksService } from "../tasks/tasks.service.js";
 import { PrismaTaskRepository } from "../tasks/prisma-task.repository.js";
 import { TelephonyService, InMemoryCallRepository } from "../telephony/telephony.service.js";
+import { AuthModule } from "../auth/auth.module.js";
+import { JarvisController } from "./jarvis.controller.js";
 
 const emptyReportRepository = { opportunities: async () => [], outbounds: async () => [] };
 const noOpProvider = { sendMessage: async () => ({ messageId: "local", status: "SENT" as const }) };
 
 @Module({
+  imports: [AuthModule],
+  controllers: [JarvisController],
   providers: [
     PolicyEngine,
     { provide: AuditDecisionService, useFactory: (database: DatabaseClient) => new AuditDecisionService(new PrismaAuditDecisionRepository(database)), inject: ["JARVIS_DATABASE"] },
