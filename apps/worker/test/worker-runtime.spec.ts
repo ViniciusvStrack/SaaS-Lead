@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrganizationId } from "@saas-lead/contracts";
-import { WorkerRuntime, type QueueWorkerFactory } from "../src/worker-runtime.js";
+import { isTerminalFailure, WorkerRuntime, type QueueWorkerFactory } from "../src/worker-runtime.js";
 import { createWorkerHandlers } from "../src/worker-handlers.js";
 
 describe("WorkerRuntime", () => {
@@ -48,15 +48,55 @@ describe("WorkerRuntime", () => {
 
   it("records terminal failures as safe dead-letter metadata", () => {
     const deadLetters: Array<Record<string, unknown>> = [];
-    let report: ((job: { id?: string; attemptsMade?: number } | undefined, error: Error) => void) | undefined;
+    let report: ((job: { id?: string; attemptsMade?: number; maxAttempts?: number } | undefined, error: Error) => void) | undefined;
     const factory: QueueWorkerFactory = () => ({ close: async () => undefined, onError: () => undefined, onFailed: (listener) => { report = listener; } });
     const runtime = new WorkerRuntime(factory, { "conversation.analyze": async () => undefined }, undefined, (entry) => deadLetters.push(entry));
 
     runtime.start();
-    report?.({ id: "job-7", attemptsMade: 5 }, new Error("provider timeout with secret"));
+    report?.({ id: "job-7", attemptsMade: 5, maxAttempts: 5 }, new Error("provider timeout with secret"));
 
-    expect(deadLetters).toEqual([{ queue: "conversation.analyze", jobId: "job-7", attempts: 5, errorType: "Error" }]);
+    expect(deadLetters).toEqual([{ queue: "conversation.analyze", jobId: "job-7", attempts: 5, maxAttempts: 5, errorType: "Error" }]);
     expect(JSON.stringify(deadLetters)).not.toContain("secret");
+  });
+
+  it("does not dead-letter a transient failure before the retry budget is exhausted", () => {
+    const deadLetters: unknown[] = [];
+    let report: ((job: { id?: string; attemptsMade?: number; maxAttempts?: number } | undefined, error: Error) => void) | undefined;
+    const factory: QueueWorkerFactory = () => ({ close: async () => undefined, onError: () => undefined, onFailed: (listener) => { report = listener; } });
+    const runtime = new WorkerRuntime(factory, { "conversation.analyze": async () => undefined }, undefined, (entry) => deadLetters.push(entry));
+
+    runtime.start();
+    report?.({ id: "job-transient", attemptsMade: 2, maxAttempts: 5 }, new Error("temporary provider failure"));
+
+    expect(deadLetters).toEqual([]);
+  });
+
+  it("waits for every active consumer to close during shutdown and ignores repeated close", async () => {
+    const releases: Array<() => void> = [];
+    const closed: string[] = [];
+    const factory: QueueWorkerFactory = (queue) => ({
+      close: () => new Promise<void>((resolve) => { releases.push(() => { closed.push(queue); resolve(); }); }),
+      onError: () => undefined,
+    });
+    const runtime = new WorkerRuntime(factory, { "webhook.normalize": async () => undefined, "conversation.analyze": async () => undefined });
+
+    runtime.start();
+    const closing = runtime.close();
+    await Promise.resolve();
+    expect(closed).toEqual([]);
+    releases.forEach((release) => release());
+    await closing;
+    await runtime.close();
+    expect(closed).toEqual(["webhook.normalize", "conversation.analyze"]);
+  });
+});
+
+describe("retry policy", () => {
+  it("classifies only exhausted attempts as terminal", () => {
+    expect(isTerminalFailure(1, 5)).toBe(false);
+    expect(isTerminalFailure(4, 5)).toBe(false);
+    expect(isTerminalFailure(5, 5)).toBe(true);
+    expect(isTerminalFailure(6, 5)).toBe(true);
   });
 });
 

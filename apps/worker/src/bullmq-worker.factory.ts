@@ -1,5 +1,5 @@
 import { Queue, Worker } from "bullmq";
-import type { QueueWorkerFactory } from "./worker-runtime.js";
+import { isTerminalFailure, type QueueWorkerFactory } from "./worker-runtime.js";
 
 export const DEFAULT_ATTEMPTS = 5;
 export const DEFAULT_BACKOFF_MS = 2_000;
@@ -23,8 +23,11 @@ export function createBullMqWorkerFactory(redisUrl: string, concurrency = 5): Qu
       onError: (listener) => { worker.on("error", listener); },
       onFailed: (listener) => {
         worker.on("failed", async (job, error) => {
-          listener(job, error);
           if (!job) return;
+          const maxAttempts = job.opts.attempts ?? 1;
+          if (!isTerminalFailure(job.attemptsMade, maxAttempts)) return;
+          const jobInfo = { ...(job.id ? { id: job.id } : {}), attemptsMade: job.attemptsMade, maxAttempts };
+          listener(jobInfo, error);
           await deadLetterQueue.add("dead-letter", {
             originalQueue: queue,
             originalJobId: job.id ?? "unknown",
