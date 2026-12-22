@@ -11,10 +11,11 @@ import { BusinessSettingsModule } from "./modules/business-settings/business-set
 import { WhatsAppModule } from "./modules/whatsapp/whatsapp.module.js";
 import { PrivacyModule } from "./modules/privacy/privacy.module.js";
 import { MembershipsModule } from "./modules/memberships/memberships.module.js";
+import { JarvisModule } from "./modules/jarvis/jarvis.module.js";
 import { DATABASE_PROBE, ReadinessService, REDIS_PROBE } from "./readiness.service.js";
 
 @Module({
-  imports: [AuthModule, OrganizationsModule, OpportunitiesModule, WebhooksModule, SubscriptionsModule, BusinessSettingsModule, WhatsAppModule, PrivacyModule, MembershipsModule],
+  imports: [AuthModule, OrganizationsModule, OpportunitiesModule, WebhooksModule, SubscriptionsModule, BusinessSettingsModule, WhatsAppModule, PrivacyModule, MembershipsModule, JarvisModule],
   controllers: [HealthController],
   providers: [
     ReadinessService,
