@@ -22,4 +22,9 @@ describe("CalendarService", () => {
     const service = new CalendarService(new InMemoryCalendarRepository());
     await expect(service.create({ ...event(), endDate: new Date("2026-12-21T09:00:00Z") })).rejects.toThrow("end must be after start");
   });
+  it("rejects invalid calendar ranges before querying the repository", async () => {
+    const service = new CalendarService(new InMemoryCalendarRepository());
+    await expect(service.list("org-a", new Date("invalid"), new Date("2026-12-22"))).rejects.toThrow("range must be valid");
+    await expect(service.list("org-a", new Date("2026-12-22"), new Date("2026-12-21"))).rejects.toThrow("range must be valid");
+  });
 });

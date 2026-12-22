@@ -11,7 +11,7 @@ export class CalendarService {
     if (input.endDate <= input.startDate) throw new Error("Calendar event end must be after start");
     return this.repository.create(input);
   }
-  list(organizationId: string, from: Date, to: Date) { return this.repository.list(organizationId, from, to); }
+  async list(organizationId: string, from: Date, to: Date) { if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from) throw new Error("Calendar range must be valid"); return this.repository.list(organizationId, from, to); }
   async delete(organizationId: string, id: string): Promise<void> {
     if (!(await this.repository.find(organizationId, id))) throw new NotFoundException("Calendar event not found");
     await this.repository.delete(organizationId, id);
