@@ -32,6 +32,14 @@ As URLs acima são exemplos e não afirmam que staging existe. Substitua-as apen
 
 O smoke HTTP verifica `/`, `/site`, `/login`, `/onboarding`, `/health` e `/health/ready`. Em staging, as duas variáveis são obrigatórias.
 
+## Decisão GO/NO-GO
+
+Declare **GO** somente quando todos os pré-requisitos e gates tiverem evidência no
+mesmo SHA: CI verde, configuração validada, `/health` e `/health/ready` aprovados,
+smoke autenticado concluído, backup/restore comprovados e aprovações de
+engenharia, segurança, privacidade e negócio registradas. Qualquer falha,
+placeholder, serviço não provisionado ou evidência ausente é **NO-GO**.
+
 ## Gates e evidência obrigatória
 
 - SHA imutável e saída completa dos comandos acima.

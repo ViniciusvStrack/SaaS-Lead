@@ -34,6 +34,13 @@ O arquivo `tests/system/staging-smoke.spec.ts` cobre:
 
 O teste nunca imprime o cookie, o corpo completo de respostas ou segredos. A solicitação de exclusão é deliberadamente não destrutiva: a confirmação `CONFIRM` não é enviada.
 
+## Decisão GO/NO-GO
+
+O resultado `skipped` nunca é aprovação. Declare **GO de staging** somente com
+todos os checks HTTP e autenticados executados, `/health/ready` em 200 com banco
+e Redis, isolamento negativo comprovado e nenhum segredo ou PII exposto. Sem
+serviços, credenciais de teste ou evidência do SHA, a decisão é **NO-GO**.
+
 ## Critérios de falha
 
 Falhe o release se health não responder 200, se a sessão de teste não autenticar, se um endpoint retornar credencial/PII proibida ou se o tenant autenticado não puder acessar somente seus próprios contratos. Readiness pode retornar 503 quando uma dependência estiver indisponível, mas isso deve ser tratado como bloqueio operacional e não como aprovação.

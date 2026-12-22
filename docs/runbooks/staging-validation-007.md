@@ -30,4 +30,9 @@ pnpm build
 pnpm test:system -- tests/system/staging-smoke.spec.ts
 ```
 
+O resultado desta execução é **NO-GO**, pois o ambiente não tinha as variáveis
+obrigatórias nem os serviços/credenciais de staging. Uma nova execução só pode
+ser marcada como **GO** quando `config:check:staging`, os checks autenticados e
+`/health/ready` passarem no mesmo SHA, com evidência sanitizada anexada.
+
 Não use valores sintéticos para declarar staging saudável. Integrações PostgreSQL, Redis, Meta e Mercado Pago só devem ser consideradas aprovadas após execução contra serviços de staging reais.

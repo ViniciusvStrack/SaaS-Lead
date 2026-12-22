@@ -17,6 +17,14 @@ Restaurar dados de uma janela conhecida, preservar isolamento e comprovar integr
 
 O exercício passa quando RPO/RTO contratados são medidos, checks de integridade passam e nenhuma organização acessa dados de outra. Guarde timestamps, hashes, versões e aprovações.
 
+## Decisão GO/NO-GO
+
+**GO** exige backup identificável, checksum verificado, restore em ambiente
+isolado concluído, RPO/RTO medidos, migrations compatíveis, smoke aprovado e
+aprovação de engenharia e negócio. **NO-GO** se o alvo for produção, houver
+qualquer falha de integridade/isolamento, checksum ausente ou restore não
+reproduzível. O procedimento não autoriza sobrescrever produção.
+
 ## Verificação automatizada não destrutiva
 
 O script abaixo valida que o arquivo é um backup PostgreSQL legível (`pg_restore --list`) e, se `TEST_DATABASE_URL` estiver configurada, faz apenas uma consulta de identidade/readiness. Ele não restaura, altera ou remove dados:
