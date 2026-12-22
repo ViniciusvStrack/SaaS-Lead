@@ -45,6 +45,19 @@ describe("WorkerRuntime", () => {
     expect(JSON.stringify(errors)).not.toContain("secret");
     expect(JSON.stringify(errors)).not.toContain("message body");
   });
+
+  it("records terminal failures as safe dead-letter metadata", () => {
+    const deadLetters: Array<Record<string, unknown>> = [];
+    let report: ((job: { id?: string; attemptsMade?: number } | undefined, error: Error) => void) | undefined;
+    const factory: QueueWorkerFactory = () => ({ close: async () => undefined, onError: () => undefined, onFailed: (listener) => { report = listener; } });
+    const runtime = new WorkerRuntime(factory, { "conversation.analyze": async () => undefined }, undefined, (entry) => deadLetters.push(entry));
+
+    runtime.start();
+    report?.({ id: "job-7", attemptsMade: 5 }, new Error("provider timeout with secret"));
+
+    expect(deadLetters).toEqual([{ queue: "conversation.analyze", jobId: "job-7", attempts: 5, errorType: "Error" }]);
+    expect(JSON.stringify(deadLetters)).not.toContain("secret");
+  });
 });
 
 describe("createWorkerHandlers", () => {

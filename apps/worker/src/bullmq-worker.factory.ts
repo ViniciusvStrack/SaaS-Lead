@@ -1,5 +1,8 @@
-import { Worker } from "bullmq";
+import { Queue, Worker } from "bullmq";
 import type { QueueWorkerFactory } from "./worker-runtime.js";
+
+export const DEFAULT_ATTEMPTS = 5;
+export const DEFAULT_BACKOFF_MS = 2_000;
 
 export function createBullMqWorkerFactory(redisUrl: string, concurrency = 5): QueueWorkerFactory {
   if (!redisUrl) throw new Error("REDIS_URL is required");
@@ -7,11 +10,30 @@ export function createBullMqWorkerFactory(redisUrl: string, concurrency = 5): Qu
     const worker = new Worker(queue, (job) => process(job.data), {
       connection: { url: redisUrl, maxRetriesPerRequest: null },
       concurrency,
+      autorun: true,
+      settings: { backoffStrategy: (_attemptsMade: number) => DEFAULT_BACKOFF_MS },
+      prefix: "saas-lead",
+    });
+    const deadLetterQueue = new Queue(`${queue}.dead-letter`, {
+      connection: { url: redisUrl, maxRetriesPerRequest: null },
       prefix: "saas-lead",
     });
     return {
-      close: () => worker.close(),
+      close: async () => { await worker.close(); await deadLetterQueue.close(); },
       onError: (listener) => { worker.on("error", listener); },
+      onFailed: (listener) => {
+        worker.on("failed", async (job, error) => {
+          listener(job, error);
+          if (!job) return;
+          await deadLetterQueue.add("dead-letter", {
+            originalQueue: queue,
+            originalJobId: job.id ?? "unknown",
+            attempts: job.attemptsMade,
+            errorType: error.name || "Error",
+            failedAt: new Date().toISOString(),
+          }, { jobId: `${job.id ?? "unknown"}:${job.attemptsMade}`, removeOnComplete: 1_000, removeOnFail: 5_000 });
+        });
+      },
     };
   };
 }
