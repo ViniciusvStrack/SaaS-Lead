@@ -14,9 +14,10 @@ import { MembershipsModule } from "./modules/memberships/memberships.module.js";
 import { JarvisModule } from "./modules/jarvis/jarvis.module.js";
 import { DATABASE_PROBE, ReadinessService, REDIS_PROBE } from "./readiness.service.js";
 import { RateLimitModule } from "./modules/rate-limit/rate-limit.module.js";
+import { AnalyticsModule } from "./modules/analytics/analytics.module.js";
 
 @Module({
-  imports: [RateLimitModule, AuthModule, OrganizationsModule, OpportunitiesModule, WebhooksModule, SubscriptionsModule, BusinessSettingsModule, WhatsAppModule, PrivacyModule, MembershipsModule, JarvisModule],
+  imports: [RateLimitModule, AuthModule, AnalyticsModule, OrganizationsModule, OpportunitiesModule, WebhooksModule, SubscriptionsModule, BusinessSettingsModule, WhatsAppModule, PrivacyModule, MembershipsModule, JarvisModule],
   controllers: [HealthController],
   providers: [
     ReadinessService,

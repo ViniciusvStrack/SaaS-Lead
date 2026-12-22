@@ -69,4 +69,8 @@ export class ProductMetricsService {
       usage: { planCode: planCodes[0] ?? "unknown", byMetric, totalUnits },
     };
   }
+
+  summarizeDatabase(input: ProductMetricsInput): ProductMetricsSummary {
+    return this.summarize(input);
+  }
 }
