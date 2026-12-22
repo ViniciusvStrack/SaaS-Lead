@@ -9,6 +9,7 @@ import type { MercadoPagoProvider } from "./mercadopago.provider.js";
 import { idempotencyKeyForSubscription } from "./mercadopago.provider.js";
 import type { PrismaSubscriptionStore } from "./prisma-subscription.store.js";
 import { SubscriptionEntitlementService } from "./subscription-entitlement.service.js";
+import { entitlementKeyForUsageMetric } from "./billing-metric-mapping.js";
 
 @Controller("subscriptions")
 export class SubscriptionsController {
@@ -38,9 +39,12 @@ export class SubscriptionsController {
     const rows = await this.database.usageRecord.groupBy({ by: ["metric"], where: { organizationId, occurredAt: { gte: start } }, _sum: { quantity: true } });
     const entitlements = subscription?.plan.entitlements && typeof subscription.plan.entitlements === "object" ? subscription.plan.entitlements as Record<string, unknown> : {};
     const usage = Object.fromEntries(rows.map((row) => [row.metric, row._sum.quantity ?? 0]));
-    const limits = Object.fromEntries(Object.entries(entitlements).filter(([, value]) => typeof value === "number"));
-    for (const metric of Object.keys(limits)) if (!(metric in usage)) usage[metric] = 0;
-    return { periodStart: start.toISOString(), planCode: subscription?.plan.code ?? null, usage, limits };
+    const limits = Object.fromEntries(Object.entries(entitlements)
+      .filter(([, value]) => typeof value === "number")
+      .map(([key, value]) => [key, value]));
+    const metricUsage = Object.fromEntries(Object.entries(usage).map(([metric, value]) => [entitlementKeyForUsageMetric(metric), value]));
+    for (const key of Object.keys(limits)) if (!(key in metricUsage)) metricUsage[key] = 0;
+    return { periodStart: start.toISOString(), planCode: subscription?.plan.code ?? null, usage: metricUsage, limits };
   }
 
   @Post()
