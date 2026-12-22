@@ -30,15 +30,20 @@ export class AuditService {
   constructor(private readonly store: AuditStore) {}
 
   async record(event: AuditEvent): Promise<void> {
-    await this.store.append({
-      organizationId: event.tenant.organizationId,
+    const { metadata, ...eventWithoutMetadata } = event;
+    const entry: AuditEntry = {
+      organizationId: eventWithoutMetadata.tenant.organizationId,
       actorType: "USER",
-      actorId: event.tenant.userId,
-      action: event.action,
-      resourceType: event.resourceType,
-      ...(event.resourceId ? { resourceId: event.resourceId } : {}),
-      ...(event.metadata ? { metadata: redactAuditMetadata(event.metadata) } : {}),
+      actorId: eventWithoutMetadata.tenant.userId,
+      action: eventWithoutMetadata.action,
+      resourceType: eventWithoutMetadata.resourceType,
+      ...(eventWithoutMetadata.resourceId ? { resourceId: eventWithoutMetadata.resourceId } : {}),
       occurredAt: new Date(),
-    });
+    };
+    if (metadata) {
+      const sanitizedMetadata = redactAuditMetadata(metadata);
+      if (sanitizedMetadata !== undefined) entry.metadata = sanitizedMetadata;
+    }
+    await this.store.append(entry);
   }
 }

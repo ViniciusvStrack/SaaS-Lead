@@ -6,7 +6,16 @@ export interface AuditDecisionRepository { create(input: AuditDecision): Promise
 
 export class AuditDecisionService {
   constructor(private readonly repository: AuditDecisionRepository, private readonly now = () => new Date()) {}
-  async record(input: AuditDecisionInput) { if (input.confidence !== undefined && (input.confidence < 0 || input.confidence > 1)) throw new Error("confidence must be between 0 and 1"); return this.repository.create({ ...input, ...(input.metadata ? { metadata: redactAuditMetadata(input.metadata) } : {}), id: crypto.randomUUID(), createdAt: this.now() }); }
+  async record(input: AuditDecisionInput) {
+    if (input.confidence !== undefined && (input.confidence < 0 || input.confidence > 1)) throw new Error("confidence must be between 0 and 1");
+    const { metadata, ...inputWithoutMetadata } = input;
+    const decision: AuditDecision = { ...inputWithoutMetadata, id: crypto.randomUUID(), createdAt: this.now() };
+    if (metadata) {
+      const sanitizedMetadata = redactAuditMetadata(metadata);
+      if (sanitizedMetadata !== undefined) decision.metadata = sanitizedMetadata;
+    }
+    return this.repository.create(decision);
+  }
   list(organizationId: string, filter?: { actorId?: string; targetId?: string; from?: Date; to?: Date; limit?: number }) { const limit = Math.min(Math.max(filter?.limit ?? 50, 1), 100); return this.repository.list(organizationId, { ...filter, limit }); }
 }
 
