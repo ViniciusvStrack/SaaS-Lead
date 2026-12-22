@@ -17,6 +17,7 @@ export class OrganizationsController {
   @Get("current/settings")
   async getCurrentSettings(@Headers("cookie") cookie?: string) {
     const session = await this.sessions.requireSession(this.readSessionToken(cookie));
+    this.authorization?.require("organization.read", session);
     return this.organizations.getSettings(createTenantContext(session), session.organizationId);
   }
 
@@ -33,7 +34,7 @@ export class OrganizationsController {
     @Headers("cookie") cookie?: string,
   ) {
     const session = await this.requireOrganizationSession(cookie, organizationId);
-    this.authorization?.require("organization.update", session, { type: "organization", organizationId });
+    this.authorization?.require("organization.read", session, { type: "organization", organizationId });
     return this.organizations.getSettings(
       createTenantContext(session),
       organizationId,
@@ -47,6 +48,7 @@ export class OrganizationsController {
     @Headers("cookie") cookie?: string,
   ) {
     const session = await this.requireOrganizationSession(cookie, organizationId);
+    this.authorization?.require("organization.update", session, { type: "organization", organizationId });
     const update = this.toUpdate(body);
     return this.organizations.updateSettings(
       createTenantContext(session),

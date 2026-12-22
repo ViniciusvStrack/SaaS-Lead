@@ -1,8 +1,9 @@
-import { UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
 import { OrganizationsController } from "../src/modules/organizations/organizations.controller.js";
 import type { BusinessSettingsUpdate } from "../src/modules/organizations/organization.repository.js";
+import { AuthorizationService } from "../src/modules/auth/authorization.service.js";
 
 const session = {
   userId: "user-a",
@@ -11,17 +12,18 @@ const session = {
   expiresAt: new Date("2026-12-01T00:00:00Z"),
 };
 
-function createController() {
+function createController(role: "OWNER" | "ADMIN" | "AGENT" = "OWNER", organizationId = "org-a") {
   const organizations = {
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
   };
   const sessions = {
-    requireSession: vi.fn().mockResolvedValue(session),
+    requireSession: vi.fn().mockResolvedValue({ ...session, role, organizationId }),
   };
+  const authorization = new AuthorizationService();
 
   return {
-    controller: new OrganizationsController(organizations as never, sessions as never),
+    controller: new OrganizationsController(organizations as never, sessions as never, authorization),
     organizations,
     sessions,
   };
@@ -103,5 +105,46 @@ describe("OrganizationsController current profile", () => {
       },
     );
     expect(organizations.updateSettings.mock.calls[0]?.[1]).not.toBe("org-b");
+  });
+
+  it("allows ADMIN to read and update the current organization's settings", async () => {
+    const { controller, organizations } = createController("ADMIN");
+    organizations.getSettings.mockResolvedValue({ organizationId: "org-a" });
+    organizations.updateSettings.mockResolvedValue({ organizationId: "org-a", name: "Atualizada" });
+
+    await expect(controller.getCurrentSettings("saas_lead_session=session-token")).resolves.toEqual({ organizationId: "org-a" });
+    await expect(controller.updateCurrentSettings({ name: "Atualizada" }, "saas_lead_session=session-token")).resolves.toEqual({ organizationId: "org-a", name: "Atualizada" });
+  });
+
+  it("allows AGENT to read but rejects AGENT updates", async () => {
+    const { controller, organizations } = createController("AGENT");
+    organizations.getSettings.mockResolvedValue({ organizationId: "org-a" });
+
+    await expect(controller.getCurrentSettings("saas_lead_session=session-token")).resolves.toEqual({ organizationId: "org-a" });
+    await expect(controller.updateCurrentSettings({ name: "Bloqueada" }, "saas_lead_session=session-token")).rejects.toBeInstanceOf(ForbiddenException);
+    expect(organizations.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("allows ADMIN to read a parametrized tenant but rejects a divergent tenant", async () => {
+    const { controller, organizations } = createController("ADMIN");
+    organizations.getSettings.mockResolvedValue({ organizationId: "org-a" });
+
+    await expect(controller.getSettings("org-a", "saas_lead_session=session-token")).resolves.toEqual({ organizationId: "org-a" });
+    await expect(controller.getSettings("org-b", "saas_lead_session=session-token")).rejects.toBeInstanceOf(ForbiddenException);
+    expect(organizations.getSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows OWNER and ADMIN to update parametrized settings, but rejects AGENT", async () => {
+    const owner = createController("OWNER");
+    owner.organizations.updateSettings.mockResolvedValue({ organizationId: "org-a", name: "Owner" });
+    await expect(owner.controller.updateSettings("org-a", { name: "Owner" }, "saas_lead_session=session-token")).resolves.toEqual({ organizationId: "org-a", name: "Owner" });
+
+    const admin = createController("ADMIN");
+    admin.organizations.updateSettings.mockResolvedValue({ organizationId: "org-a", name: "Admin" });
+    await expect(admin.controller.updateSettings("org-a", { name: "Admin" }, "saas_lead_session=session-token")).resolves.toEqual({ organizationId: "org-a", name: "Admin" });
+
+    const agent = createController("AGENT");
+    await expect(agent.controller.updateSettings("org-a", { name: "Agent" }, "saas_lead_session=session-token")).rejects.toBeInstanceOf(ForbiddenException);
+    expect(agent.organizations.updateSettings).not.toHaveBeenCalled();
   });
 });
