@@ -13,6 +13,7 @@ import { AuthorizationService } from "../src/modules/auth/authorization.service.
 
 const organizationId = "66666666-6666-4666-8666-666666666666";
 const eventBody = { title: "Reunião", startDate: "2026-12-22T10:00:00.000Z", endDate: "2026-12-22T11:00:00.000Z" };
+const validSessionExpiry = new Date("2026-12-31T23:59:59.000Z");
 
 describe("JARVIS read/write authorization policy", () => {
   async function application() {
@@ -36,7 +37,7 @@ describe("JARVIS read/write authorization policy", () => {
   it("allows all reads for AGENT, ADMIN and OWNER", async () => {
     const { app, sessions } = await application();
     for (const role of ["AGENT", "ADMIN", "OWNER"] as const) {
-      const token = await sessions.create({ userId: role.toLowerCase(), organizationId, role, expiresAt: new Date("2030-01-01") });
+      const token = await sessions.create({ userId: role.toLowerCase(), organizationId, role, expiresAt: validSessionExpiry });
       const cookie = `saas_lead_session=${token}`;
       await request(app.getHttpServer()).get("/jarvis/tasks").set("Cookie", cookie).expect(200);
       await request(app.getHttpServer()).get("/jarvis/calendar/events?from=2026-12-22T00:00:00.000Z&to=2026-12-23T00:00:00.000Z").set("Cookie", cookie).expect(200);
@@ -60,7 +61,7 @@ describe("JARVIS read/write authorization policy", () => {
       ["post", "/jarvis/calls/call-1/commands", { command: "HANGUP" }],
     ] as const;
     for (const role of ["AGENT", "ADMIN", "OWNER"] as const) {
-      const token = await sessions.create({ userId: `${role.toLowerCase()}-write`, organizationId, role, expiresAt: new Date("2030-01-01") });
+      const token = await sessions.create({ userId: `${role.toLowerCase()}-write`, organizationId, role, expiresAt: validSessionExpiry });
       for (const [method, path, body] of mutations) {
         const call = request(app.getHttpServer())[method](path).set("Cookie", `saas_lead_session=${token}`);
         if (body) call.send(body);
