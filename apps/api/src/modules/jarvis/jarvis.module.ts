@@ -13,6 +13,7 @@ import { PrismaTaskRepository } from "../tasks/prisma-task.repository.js";
 import { TelephonyService, InMemoryCallRepository } from "../telephony/telephony.service.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { JarvisController } from "./jarvis.controller.js";
+import { PrismaDailyReportRepository } from "./prisma-daily-report.repository.js";
 
 const emptyReportRepository = { opportunities: async () => [], outbounds: async () => [] };
 const noOpProvider = { sendMessage: async () => ({ messageId: "local", status: "SENT" as const }) };
@@ -26,7 +27,7 @@ const noOpProvider = { sendMessage: async () => ({ messageId: "local", status: "
     { provide: "JARVIS_DATABASE", useFactory: () => createDatabaseClient(process.env.DATABASE_URL ?? "") },
     { provide: CalendarService, useFactory: (database: DatabaseClient) => new CalendarService(new PrismaCalendarRepository(database)), inject: ["JARVIS_DATABASE"] },
     { provide: ConfirmationService, useFactory: (database: DatabaseClient) => new ConfirmationService(new PrismaConfirmationStore(database)), inject: ["JARVIS_DATABASE"] },
-    { provide: DailyReportService, useFactory: () => new DailyReportService(emptyReportRepository) },
+    { provide: DailyReportService, useFactory: (database: DatabaseClient) => new DailyReportService(new PrismaDailyReportRepository(database)), inject: ["JARVIS_DATABASE"] },
     { provide: TasksService, useFactory: (database: DatabaseClient) => new TasksService(new PrismaTaskRepository(database)), inject: ["JARVIS_DATABASE"] },
     { provide: TelephonyService, useFactory: () => new TelephonyService(noOpProvider, new InMemoryCallRepository()) },
   ],
