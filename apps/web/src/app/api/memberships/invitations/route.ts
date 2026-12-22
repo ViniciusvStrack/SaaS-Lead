@@ -1,10 +1,7 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { forwardJson, sessionOrUnauthorized } from "../../_proxy";
 
 export async function POST(request: Request) {
-  const baseUrl = process.env.API_BASE_URL;
-  const session = (await cookies()).get("saas_lead_session")?.value;
-  if (!baseUrl || !session) return NextResponse.json({ message: "Authentication required" }, { status: 401 });
-  const response = await fetch(`${baseUrl.replace(/\/$/, "")}/memberships/invitations`, { method: "POST", headers: { Cookie: `saas_lead_session=${encodeURIComponent(session)}`, "Content-Type": "application/json" }, body: await request.text(), cache: "no-store" });
-  return new NextResponse(await response.text(), { status: response.status, headers: { "Content-Type": response.headers.get("content-type") ?? "application/json" } });
+  const auth = await sessionOrUnauthorized();
+  if (auth.response) return auth.response;
+  return forwardJson({ baseUrl: auth.baseUrl, session: auth.session, path: "/memberships/invitations", method: "POST", body: await request.text(), contentType: request.headers.get("content-type") ?? undefined });
 }
