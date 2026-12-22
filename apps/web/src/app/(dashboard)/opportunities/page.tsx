@@ -22,6 +22,7 @@ export default async function OpportunitiesPage() {
 }
 
 export function OpportunitiesView({ result }: { result: OpportunitiesResult }) {
+  const metrics = result.status === "ready" ? summarize(result.items) : null;
   return <main className="simple-page">
     <Link className="back" href="/">← Visão geral</Link>
     <p className="eyebrow">PIPELINE COMERCIAL</p>
@@ -29,21 +30,49 @@ export function OpportunitiesView({ result }: { result: OpportunitiesResult }) {
     <p className="subtitle">Sinais comerciais priorizados com regras determinísticas e evidências da conversa.</p>
     {result.status === "unauthenticated" && <p className="demo-notice compact">O acesso por e-mail ainda está sendo conectado. As oportunidades reais aparecerão aqui após a ativação do login.</p>}
     {result.status === "unavailable" && <p className="demo-notice compact">Não foi possível carregar as oportunidades agora. Tente novamente em instantes.</p>}
-    {result.status === "ready" && result.items.length === 0 && <p className="demo-notice compact">Nenhuma oportunidade identificada ainda.</p>}
+    {result.status === "ready" && <Metrics metrics={metrics!} />}
+    {result.status === "ready" && result.items.length === 0 && <section className="demo-notice compact" aria-live="polite">
+      <strong>Nenhuma oportunidade identificada ainda.</strong>
+      <p>Quando uma conversa revelar um sinal comercial, ele aparecerá aqui com a evidência correspondente.</p>
+    </section>}
     {result.status === "ready" && result.items.length > 0 && <section className="opportunities-table">
-      <header><span>Contato e oportunidade</span><span>Motivo identificado</span><span>Valor conhecido</span><span>Prioridade</span></header>
-      {result.items.map((item) => <Row key={item.id} item={item} />)}
+      <div role="table" aria-label="Oportunidades comerciais">
+        <div role="row" className="opportunities-table-header"><span role="columnheader">Contato e oportunidade</span><span role="columnheader">Motivo identificado</span><span role="columnheader">Valor conhecido</span><span role="columnheader">Prioridade</span></div>
+        {result.items.map((item) => <Row key={item.id} item={item} />)}
+      </div>
     </section>}
   </main>;
 }
 
+function summarize(items: OpportunityItem[]) {
+  const knownValues = items.map((item) => safeAmount(item.knownValue)).filter((value): value is number => value !== null);
+  return { total: items.length, urgent: items.filter((item) => item.priority === "URGENT").length, knownValue: knownValues.reduce((sum, value) => sum + value, 0), valuedCount: knownValues.length };
+}
+
+function Metrics({ metrics }: { metrics: { total: number; urgent: number; knownValue: number; valuedCount: number } }) {
+  const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(metrics.knownValue);
+  return <section className="opportunity-metrics" aria-label="Resumo do pipeline" aria-live="polite">
+    <article><span>Total de oportunidades</span><strong>{metrics.total}</strong></article>
+    <article><span>Prioridade urgente</span><strong>{metrics.urgent}</strong></article>
+    <article><span>Valor conhecido</span><strong>{metrics.valuedCount ? money : "Não informado"}</strong><small>{metrics.valuedCount ? `${metrics.valuedCount} com valor registrado` : "Sem estimativa disponível"}</small></article>
+  </section>;
+}
+
+function safeAmount(value: string | null): number | null {
+  if (value === null || value.trim() === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 && amount <= 1_000_000_000 ? amount : null;
+}
+
 function Row({ item }: { item: OpportunityItem }) {
   const priority = priorities[item.priority] ?? priorities.MEDIUM!;
-  const value = item.knownValue === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(item.knownValue));
-  return <article>
-    <span><Link href={`/opportunities/${item.id}`}><strong>{item.contactName}</strong></Link><small>{labels[item.type] ?? "Oportunidade"}</small></span>
-    <span>{item.evidence[0] ?? "Evidência indisponível"}</span>
-    <b>{value}</b>
-    <i className={`tag ${priority.color}`}>{priority.label}</i>
-  </article>;
+  const amount = safeAmount(item.knownValue);
+  const value = amount === null ? "Não informado" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
+  const evidence = (item.evidence.find((entry) => typeof entry === "string" && entry.trim()) ?? "Evidência indisponível").slice(0, 240);
+  return <div role="row" className="opportunity-row">
+    <span role="cell"><Link href={`/opportunities/${encodeURIComponent(item.id)}`}><strong>{item.contactName || "Contato sem nome"}</strong></Link><small>{labels[item.type] ?? "Oportunidade"}</small></span>
+    <span role="cell">{evidence}</span>
+    <b role="cell" aria-label={`Valor conhecido: ${value}`}>{value}</b>
+    <i role="cell" className={`tag ${priority.color}`} aria-label={`Prioridade: ${priority.label}`}>{priority.label}</i>
+  </div>;
 }
