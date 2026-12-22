@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   try {
     const session = await verifyLoginToken(token);
     const response = NextResponse.redirect(new URL("/opportunities", request.url), 303);
-    response.cookies.set("saas_lead_session", session.sessionToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: new Date(session.expiresAt) });
+    response.cookies.set("saas_lead_session", session.sessionToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: new Date(session.expiresAt), maxAge: Math.max(0, Math.floor((new Date(session.expiresAt).getTime() - Date.now()) / 1000)) });
     return response;
   } catch {
     return NextResponse.redirect(new URL("/login?error=link", request.url), 303);
