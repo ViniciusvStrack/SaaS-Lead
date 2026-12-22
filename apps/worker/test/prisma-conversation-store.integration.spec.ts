@@ -3,18 +3,23 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabaseClient, type DatabaseClient } from "@saas-lead/database";
 import { NormalizeInboundProcessor } from "../src/processors/normalize-inbound.processor.js";
 import { PrismaConversationStore } from "../src/processors/prisma-conversation.store.js";
+import { databaseTestUrl } from "./support/integration-env.js";
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/saas_lead";
+const databaseUrl = databaseTestUrl();
+const integration = databaseUrl ? describe : describe.skip;
+if (!databaseUrl) console.info("[integration] skipped PrismaConversationStore: TEST_DATABASE_URL is not set");
 const organizationId = randomUUID();
 const otherOrganizationId = randomUUID();
 const numberId = randomUUID();
 const webhookEventId = randomUUID();
 
-describe("PrismaConversationStore", () => {
+integration("PrismaConversationStore", () => {
   let database: DatabaseClient;
+  const configuredDatabaseUrl = databaseUrl;
+  if (!configuredDatabaseUrl) return;
 
   beforeAll(async () => {
-    database = createDatabaseClient(databaseUrl);
+    database = createDatabaseClient(configuredDatabaseUrl);
     await database.organization.createMany({ data: [
       { id: organizationId, name: "System tenant", slug: `system-${organizationId}` },
       { id: otherOrganizationId, name: "Other tenant", slug: `other-${otherOrganizationId}` },

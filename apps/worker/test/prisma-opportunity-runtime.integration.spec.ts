@@ -2,13 +2,16 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDatabaseClient } from "@saas-lead/database";
 import { PrismaOpportunityRuntime } from "../src/processors/prisma-opportunity.runtime.js";
+import { databaseTestUrl } from "./support/integration-env.js";
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("TEST_DATABASE_URL or DATABASE_URL is required");
-const database = createDatabaseClient(databaseUrl);
-afterAll(async () => database.$disconnect());
+const databaseUrl = databaseTestUrl();
+const integration = databaseUrl ? describe : describe.skip;
+if (!databaseUrl) console.info("[integration] skipped PrismaOpportunityRuntime: TEST_DATABASE_URL is not set");
+const database = databaseUrl ? createDatabaseClient(databaseUrl) : undefined;
+afterAll(async () => database?.$disconnect());
 
-describe("PrismaOpportunityRuntime", () => {
+integration("PrismaOpportunityRuntime", () => {
+  if (!database) return;
   it("creates one unanswered commercial opportunity on repeated detection", async () => {
     const suffix = randomUUID();
     const organization = await database.organization.create({ data: { name: "Opportunity tenant", slug: `opportunity-${suffix}` } });

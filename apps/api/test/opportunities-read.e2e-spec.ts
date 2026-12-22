@@ -7,12 +7,14 @@ import { afterAll, describe, expect, it } from "vitest";
 import { OpportunitiesModule } from "../src/modules/opportunities/opportunities.module.js";
 import { SessionService } from "../src/modules/auth/session.service.js";
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("TEST_DATABASE_URL or DATABASE_URL is required");
-const database = createDatabaseClient(databaseUrl);
-afterAll(async () => database.$disconnect());
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const integration = databaseUrl ? describe : describe.skip;
+if (!databaseUrl) console.info("[integration] skipped authenticated opportunities: TEST_DATABASE_URL is not set");
+const database = databaseUrl ? createDatabaseClient(databaseUrl) : undefined;
+afterAll(async () => database?.$disconnect());
 
-describe("authenticated opportunities", () => {
+integration("authenticated opportunities", () => {
+  if (!database) return;
   it("returns only the active organization's opportunities and hides another tenant's detail", async () => {
     const suffix = randomUUID();
     const orgA = await database.organization.create({ data: { name: "Tenant A", slug: `read-a-${suffix}` } });
