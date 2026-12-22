@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:generate": "prisma generate --config prisma.config.ts",
     "db:migrate:deploy": "prisma migrate deploy --config prisma.config.ts",
-    "db:migrate:test": "prisma validate --config prisma.config.ts && prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script"
+    "db:migrate:test": "prisma validate --config prisma.config.ts && prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script",
+    "db:safety": "vitest run test/migration-safety.spec.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.0",

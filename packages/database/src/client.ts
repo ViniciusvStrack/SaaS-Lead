@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import type { PrismaClient } from "@prisma/client";
 import { PrismaClient as RuntimePrismaClient } from "@prisma/client";
+import { requireDatabaseUrl } from "./migration-safety.js";
 
 export type DatabaseClient = PrismaClient;
 
@@ -12,9 +13,7 @@ export function requireDatabaseClient(client: PrismaClient | undefined): PrismaC
 }
 
 export function createDatabaseClient(connectionString: string): PrismaClient {
-  if (!connectionString) throw new Error("DATABASE_URL is required");
-  const parsed = new URL(connectionString);
-  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) throw new Error("DATABASE_URL must use PostgreSQL");
-  const adapter = new PrismaPg({ connectionString });
+  const safeConnectionString = requireDatabaseUrl(connectionString);
+  const adapter = new PrismaPg({ connectionString: safeConnectionString });
   return new RuntimePrismaClient({ adapter });
 }
