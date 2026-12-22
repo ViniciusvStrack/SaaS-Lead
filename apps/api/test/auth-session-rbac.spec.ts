@@ -16,6 +16,7 @@ describe("authenticated session contract", () => {
   it("parses only the named cookie, including encoded values", () => {
     expect(readSessionToken("x=1; saas_lead_session=opaque%2Btoken; y=2")).toBe("opaque+token");
     expect(readSessionToken("saas_lead_sessions=wrong")).toBeUndefined();
+    expect(readSessionToken("saas_lead_session=%ZZ")).toBeUndefined();
   });
 
   it("revalidates membership and refreshes a changed role", async () => {
@@ -47,6 +48,12 @@ describe("authenticated session contract", () => {
     await expect(controller.getSession("x-organization-id=org-a; x-user-id=user-a; x-role=OWNER")).rejects.toThrow(
       new UnauthorizedException("Authentication required"),
     );
+  });
+  it("does not expose the session token in the verify response", async () => {
+    const controller = new AuthController({ verify: vi.fn().mockResolvedValue({ sessionToken: "secret-token", expiresAt: session.expiresAt }) } as never, {} as never);
+    const response = { setHeader: vi.fn() };
+    await expect(controller.verify({ token: "verification" }, response)).resolves.toEqual({ expiresAt: session.expiresAt });
+    expect(response.setHeader).toHaveBeenCalled();
   });
 });
 

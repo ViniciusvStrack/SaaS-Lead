@@ -28,7 +28,8 @@ export function readSessionToken(cookie?: string): string | undefined {
     const [name, ...value] = part.trim().split("=");
     if (name === "saas_lead_session") {
       const token = value.join("=").trim();
-      return token ? decodeURIComponent(token) : undefined;
+      if (!token) return undefined;
+      try { return decodeURIComponent(token); } catch { return undefined; }
     }
   }
   return undefined;

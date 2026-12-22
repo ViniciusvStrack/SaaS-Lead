@@ -28,7 +28,7 @@ export class AuthController {
   async verify(@Body() body: { token?: string }, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
     const result = await this.login.verify(body.token);
     response.setHeader("Set-Cookie", buildSessionCookie(result.sessionToken, process.env.NODE_ENV === "production"));
-    return result;
+    return { expiresAt: result.expiresAt };
   }
 
   @Post("logout")
