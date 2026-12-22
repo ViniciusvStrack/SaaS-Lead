@@ -24,6 +24,9 @@ export class WhatsAppController {
       const existingNumber = await database.whatsAppNumber.findUnique({ where: { externalNumberId: body.externalNumberId! }, select: { organizationId: true } });
       if (existingNumber && existingNumber.organizationId !== organizationId) throw new ForbiddenException("WhatsApp number belongs to another organization");
       const account = await database.whatsAppAccount.upsert({ where: { externalAccountId: body.externalAccountId! }, create: { organizationId, externalAccountId: body.externalAccountId!, credentialReference: body.credentialReference! }, update: { credentialReference: body.credentialReference!, status: "ACTIVE" } });
+      // organizationId is deliberately included in the number create path and never
+      // appears in update: an existing external number can only be reactivated by
+      // its current owner, never reassigned by a reconnect request.
       const number = await database.whatsAppNumber.upsert({ where: { externalNumberId: body.externalNumberId! }, create: { organizationId, accountId: account.id, externalNumberId: body.externalNumberId!, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}) }, update: { accountId: account.id, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}), status: "ACTIVE" } });
       return { accountId: account.id, numberId: number.id, status: "ACTIVE" };
     });

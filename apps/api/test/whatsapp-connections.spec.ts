@@ -170,4 +170,32 @@ describe("WhatsAppController connections", () => {
     expect(database.whatsAppAccount.findUnique).toHaveBeenCalled();
     expect(database.whatsAppNumber.findUnique).toHaveBeenCalled();
   });
+
+  it("does not include organization reassignment in an existing number update", async () => {
+    const { controller, database } = createController();
+    database.whatsAppAccount.findUnique.mockResolvedValue({ organizationId: "org-1" });
+    database.whatsAppNumber.findUnique.mockResolvedValue({ organizationId: "org-1" });
+    database.whatsAppAccount.upsert.mockResolvedValue({ id: "account-db-1" });
+    database.whatsAppNumber.upsert.mockResolvedValue({ id: "number-db-1" });
+
+    await controller.connect("saas_lead_session=session-token", {
+      externalAccountId: "account-1", credentialReference: "secret-ref", externalNumberId: "number-1",
+    });
+
+    const numberUpsert = database.whatsAppNumber.upsert.mock.calls[0]![0];
+    expect(numberUpsert.update).not.toHaveProperty("organizationId");
+    expect(numberUpsert.update).toHaveProperty("accountId", "account-db-1");
+  });
+
+  it("does not write anything when ownership validation detects a conflicting account", async () => {
+    const { controller, database } = createController();
+    database.whatsAppAccount.findUnique.mockResolvedValue({ organizationId: "org-other" });
+
+    await expect(controller.connect("saas_lead_session=session-token", {
+      externalAccountId: "account-1", credentialReference: "secret-ref", externalNumberId: "number-1",
+    })).rejects.toThrow("belongs to another organization");
+
+    expect(database.whatsAppAccount.upsert).not.toHaveBeenCalled();
+    expect(database.whatsAppNumber.upsert).not.toHaveBeenCalled();
+  });
 });
