@@ -1,6 +1,7 @@
 import type { ConversationSnapshot, InboundMessageEvent, OrganizationId, WebhookEventId } from "@saas-lead/contracts";
 
 import type { NormalizeWebhookJob } from "../queues/webhook-normalize.queue.js";
+import { requireJobIdentity } from "../tenant-job-contract.js";
 
 export interface StoredInboundWebhook {
   id: string;
@@ -22,6 +23,7 @@ export class NormalizeInboundProcessor {
   constructor(private readonly store: ConversationStore) {}
 
   async process(job: NormalizeWebhookJob): Promise<ConversationSnapshot> {
+    requireJobIdentity(job);
     const webhook = await this.store.loadWebhookForTenant(job.webhookEventId, job.organizationId);
     if (!webhook) throw new Error("Webhook event not found");
 

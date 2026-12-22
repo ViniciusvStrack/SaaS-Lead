@@ -1,5 +1,6 @@
 import { OpportunityEngine, type OpportunityCandidate } from "@saas-lead/contracts";
 import type { DatabaseClient } from "@saas-lead/database";
+import { requireJobIdentity } from "../tenant-job-contract.js";
 
 export interface DetectOpportunityJob { organizationId: string; conversationId: string }
 
@@ -9,6 +10,7 @@ export class PrismaOpportunityRuntime {
   constructor(private readonly database: DatabaseClient, private readonly now: () => Date = () => new Date()) {}
 
   async process(job: DetectOpportunityJob): Promise<OpportunityCandidate[]> {
+    requireJobIdentity(job);
     const conversation = await this.database.conversation.findFirst({ where: { id: job.conversationId, organizationId: job.organizationId } });
     if (!conversation) throw new Error("Conversation not found for tenant");
     const [analysis, messages] = await Promise.all([

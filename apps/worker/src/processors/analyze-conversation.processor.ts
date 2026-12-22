@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { AIProvider, AnalysisResult, AnalyzeConversationInput, ConversationAnalysis } from "@saas-lead/ai";
+import { requireJobIdentity } from "../tenant-job-contract.js";
 
 export interface AnalyzeConversationJob extends AnalyzeConversationInput { organizationId: string }
 export interface StoredAnalysis { organizationId: string; conversationId: string; inputHash: string; model: string; promptVersion: string; analysis: ConversationAnalysis }
@@ -22,6 +23,7 @@ export class AnalyzeConversationProcessor {
   constructor(private readonly provider: AIProvider, private readonly store: AnalysisStore, private readonly model: string) {}
 
   async process(job: AnalyzeConversationJob): Promise<AnalysisResult & { cached: boolean; inputHash: string }> {
+    requireJobIdentity(job);
     const inputHash = createHash("sha256").update(JSON.stringify({ conversationId: job.conversationId, messages: job.messages, businessSettings: job.businessSettings, promptVersion: job.promptVersion, model: this.model })).digest("hex");
     const cached = await this.store.findByHash(job.organizationId, inputHash);
     if (cached) return { analysis: cached.analysis, usage: { inputTokens: 0, outputTokens: 0 }, cached: true, inputHash };
