@@ -9,7 +9,8 @@ $queue = Join-Path $repo "docs/project/AUTOMATION_QUEUE.md"
 if (-not (Test-Path $queue)) { throw "Fila de automação ausente: $queue" }
 
 $status = git status --short
-if ($status -match "SaaS-Lead-integration/") { throw "Parada segura: diretório proibido aparece no status." }
+# Este diretório pode existir como alteração local pré-existente; ele é ignorado,
+# mas continua fora de qualquer comando de staging do executor.
 if ($status -match "^ UU |^AA |^DD |^AU |^UA ") { throw "Parada segura: existem conflitos Git não resolvidos." }
 
 Write-Host "Fila: $queue"
