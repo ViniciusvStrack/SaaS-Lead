@@ -59,6 +59,28 @@ describe("WorkerRuntime", () => {
     expect(JSON.stringify(deadLetters)).not.toContain("secret");
   });
 
+  it("emits bounded lifecycle metrics for retries, terminal failures and completion", () => {
+    const metrics: string[] = [];
+    let failed: ((job: { id?: string; attemptsMade?: number; maxAttempts?: number } | undefined, error: Error) => void) | undefined;
+    let completed: (() => void) | undefined;
+    let retry: (() => void) | undefined;
+    const factory: QueueWorkerFactory = () => ({
+      close: async () => undefined,
+      onError: () => undefined,
+      onFailed: (listener) => { failed = listener; },
+      onCompleted: (listener) => { completed = listener; },
+      onRetry: (listener) => { retry = listener; },
+    });
+    const runtime = new WorkerRuntime(factory, { "webhook.normalize": async () => undefined }, undefined, undefined, (entry) => metrics.push(entry.metric));
+
+    runtime.start();
+    completed?.();
+    retry?.();
+    failed?.({ id: "job-1", attemptsMade: 5, maxAttempts: 5 }, new Error("terminal"));
+
+    expect(metrics).toEqual(["started", "completed", "retrying", "dead_lettered"]);
+  });
+
   it("does not dead-letter a transient failure before the retry budget is exhausted", () => {
     const deadLetters: unknown[] = [];
     let report: ((job: { id?: string; attemptsMade?: number; maxAttempts?: number } | undefined, error: Error) => void) | undefined;

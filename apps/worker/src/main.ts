@@ -23,7 +23,13 @@ const analyze = new PrismaAnalysisRuntime(database, new RuleBasedAnalysisProvide
 const analysisQueue = new BullMqAnalysisQueue(workerEnv.redisUrl);
 const opportunityQueue = new BullMqOpportunityQueue(workerEnv.redisUrl);
 const detect = new PrismaOpportunityRuntime(database);
-const runtime = new WorkerRuntime(createBullMqWorkerFactory(workerEnv.redisUrl), createWorkerHandlers(normalize, analyze, analysisQueue, opportunityQueue, detect), (error) => logger.info("worker queue error", error));
+const runtime = new WorkerRuntime(
+  createBullMqWorkerFactory(workerEnv.redisUrl),
+  createWorkerHandlers(normalize, analyze, analysisQueue, opportunityQueue, detect),
+  (error) => logger.info("worker queue error", error),
+  (entry) => logger.info("worker dead-lettered job", entry),
+  (entry) => logger.info("worker metric", entry),
+);
 runtime.start();
 logger.info("worker ready", { nodeEnv: config.nodeEnv, queues: ["webhook.normalize", conversationAnalyzeQueue, opportunityDetectQueue] });
 

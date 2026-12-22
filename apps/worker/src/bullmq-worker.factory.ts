@@ -21,6 +21,10 @@ export function createBullMqWorkerFactory(redisUrl: string, concurrency = 5): Qu
     return {
       close: async () => { await worker.close(); await deadLetterQueue.close(); },
       onError: (listener) => { worker.on("error", listener); },
+      onCompleted: (listener) => { worker.on("completed", () => listener()); },
+      onRetry: (listener) => { worker.on("failed", (job) => {
+        if (job && !isTerminalFailure(job.attemptsMade, job.opts.attempts ?? 1)) listener();
+      }); },
       onFailed: (listener) => {
         worker.on("failed", async (job, error) => {
           if (!job) return;
