@@ -2,7 +2,7 @@
 
 **Data do relatório:** 2026-12-22
 **Branch avaliada:** `codex/security-billing-rbac`
-**SHA avaliado:** `755dbad180d5cff38ae274d1e92a1358f87a9068`
+**SHA avaliado:** `ab605fae1277551132609d9456cb43867ea0e1e4`
 **Decisão atual:** `NO-GO` para staging/produção até os bloqueios deste documento serem resolvidos.
 
 ## Escopo e integridade
@@ -23,6 +23,15 @@ Os commits abaixo estão presentes na linha avaliada, em ordem decrescente de re
 | Commit | Entrega |
 |---|---|
 | `755dbad` | Resiliência do inbound WhatsApp: estados, retry e métricas bounded |
+| `ab605fa` | Testes JARVIS com banco opt-in e sem fallback local implícito |
+| `5df8124` | Alinhamento das fixtures recentes de contratos da API |
+| `498a254` | Injeção de AuthorizationService nos testes JARVIS |
+| `41f51f3` | Fixture de sessão expirada alinhada ao relógio de teste |
+| `b7a3600` | Correção de bloqueador no proxy de aceite de convite |
+| `5632a98` | Dashboard JARVIS conectado às operações reais |
+| `4ba852e` | Contratos E2E de privacidade e isolamento tenant |
+| `81a30ab` | Respostas públicas de erro da API padronizadas |
+| `a102285` | Métricas de billing alinhadas aos entitlements |
 | `8a66c17` | Priorização e confirmações obrigatórias do JARVIS |
 | `67c3432` | Centro operacional de suporte beta |
 | `8dc1504` | Estados comerciais do dashboard e acessibilidade |
@@ -70,6 +79,9 @@ Os commits abaixo estão presentes na linha avaliada, em ordem decrescente de re
 - WhatsApp inbound reliability: 8/8 aprovados.
 - `git diff --check`: aprovado nos commits reportados.
 - Secret scan e validação estrutural de scripts/workflows: aprovados localmente.
+- API: 51 arquivos passaram; 221 testes passaram e 7 foram pulados por integrações opt-in sem ambiente.
+- JARVIS database tests: agora pulados sem `DATABASE_URL` e executáveis quando o ambiente é fornecido.
+- A linha local contém 9 commits ainda não publicados em `origin/feat/mvp-implementation`.
 
 ## Bloqueios de ambiente
 
@@ -84,6 +96,11 @@ O resultado local não comprova staging provisionado:
 - CI completo com Node 24: ainda precisa ser confirmado no GitHub;
 - beta com empresas reais: não iniciado.
 
+O workspace também contém alterações não relacionadas e não incluídas neste relatório:
+
+- `apps/web/next-env.d.ts` (modificado);
+- `SaaS-Lead-integration/` (não versionado e preservado).
+
 > Não use valores sintéticos para converter esses bloqueios em aprovação. O estado permanece `NO-GO` até cada evidência ser produzida no mesmo SHA.
 
 ## Instruções exatas para staging
@@ -91,7 +108,7 @@ O resultado local não comprova staging provisionado:
 Execute em um checkout limpo do SHA acima, usando Node `>=24 <25` e pnpm `11.22.0`. Cadastre valores somente no secret manager de staging.
 
 ```powershell
-git checkout 755dbad180d5cff38ae274d1e92a1358f87a9068
+git checkout ab605fae1277551132609d9456cb43867ea0e1e4
 pnpm install --frozen-lockfile
 pnpm config:check:staging
 pnpm lint
