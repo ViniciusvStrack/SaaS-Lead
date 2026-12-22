@@ -36,13 +36,16 @@ Leia este arquivo **e** o quadro de coordenação antes de qualquer alteração.
 
 ## Git
 
-- **NUNCA** faça merge automaticamente — nem em `main`, nem entre branches. Merge continua sendo decisão humana.
+- O Codex, como coordenador principal, está autorizado pelo usuário nesta conversa a consolidar branches revisadas e atualizar a branch principal sem nova confirmação a cada rodada.
+- Antes de consolidar, o Codex deve confirmar que a branch de origem está limpa, revisar o diff, executar os gates disponíveis e preservar alterações não relacionadas.
+- A consolidação deve ser feita com merge/rebase normal e rastreável; nunca sobrescrever histórico compartilhado.
 - Agentes podem fazer `git push` para sua própria branch de trabalho após revisar o diff e executar as validações da tarefa.
-- **NUNCA** faça `git push --force`, `--force-with-lease` ou push direto para `main`/`master`.
-- Push para branch compartilhada só é permitido com autorização explícita do usuário nesta conversa e após confirmar que não há trabalho não commitado de outra IA.
-- Commits pequenos, apenas com arquivos da sua tarefa.
-- Ao terminar, deixe a branch pronta para revisão humana e marque `em review`.
-- Revisão e merge continuam sendo responsabilidade humana, salvo autorização explícita do usuário para o push da branch em revisão.
+- O Codex pode fazer `git push` para a branch principal após validação completa da consolidação.
+- **NUNCA** faça `git push --force`, `--force-with-lease` ou qualquer operação destrutiva de histórico.
+- Nunca faça push se houver trabalho não commitado de outra IA, conflito aberto, segredo detectado ou gate crítico falhando.
+- Commits pequenos, apenas com arquivos da tarefa; commits de consolidação devem identificar claramente as branches integradas.
+- Ao terminar, registre no `BOARD.md` os commits, testes, branch atualizada e eventuais bloqueios.
+- A autorização é para automação do fluxo de integração; não autoriza ignorar testes, revisão de diff, proteção de segredos ou alterações em `SaaS-Lead-integration/`.
 
 ## Ao terminar
 
