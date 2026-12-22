@@ -207,6 +207,7 @@ model WhatsAppAccount {
   updatedAt           DateTime         @updatedAt
 
   @@index([organizationId, status])
+  @@unique([id, organizationId])
 }
 
 model WhatsAppNumber {
@@ -217,12 +218,13 @@ model WhatsAppNumber {
   displayNumber   String?
   status          String          @default("ACTIVE")
   organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  account         WhatsAppAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account         WhatsAppAccount @relation(fields: [accountId, organizationId], references: [id, organizationId], onDelete: Cascade)
   webhookEvents   WebhookEvent[]
   conversations   Conversation[]
   createdAt       DateTime        @default(now())
 
   @@index([organizationId, status])
+  @@unique([id, organizationId])
 }
 
 model WebhookEvent {
@@ -236,7 +238,7 @@ model WebhookEvent {
   receivedAt     DateTime       @default(now())
   processedAt    DateTime?
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  number         WhatsAppNumber @relation(fields: [numberId], references: [id], onDelete: Cascade)
+  number         WhatsAppNumber @relation(fields: [organizationId, numberId], references: [organizationId, id], onDelete: Cascade)
   message        Message?
 
   @@index([status, receivedAt])
@@ -255,6 +257,7 @@ model Contact {
   updatedAt         DateTime       @updatedAt
 
   @@unique([organizationId, externalContactId])
+  @@unique([id, organizationId])
   @@index([organizationId, displayName])
 }
 
@@ -267,8 +270,8 @@ model Conversation {
   lastMessageBody String?
   lastMessageAt   DateTime?
   organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  contact         Contact        @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  number          WhatsAppNumber @relation(fields: [numberId], references: [id], onDelete: Cascade)
+  contact         Contact        @relation(fields: [contactId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  number          WhatsAppNumber @relation(fields: [numberId, organizationId], references: [id, organizationId], onDelete: Cascade)
   messages        Message[]
   aiAnalyses      AIAnalysis[]
   opportunities   Opportunity[]
@@ -277,6 +280,7 @@ model Conversation {
   updatedAt       DateTime       @updatedAt
 
   @@unique([organizationId, numberId, contactId])
+  @@unique([id, organizationId])
   @@index([organizationId, lastMessageAt])
 }
 
@@ -290,7 +294,7 @@ model AIAnalysis {
   analysis       Json
   createdAt      DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [conversationId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@unique([organizationId, inputHash])
   @@index([organizationId, conversationId, createdAt])
@@ -383,12 +387,13 @@ model Opportunity {
   detectedAt       DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  conversation     Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation     Conversation       @relation(fields: [conversationId, organizationId], references: [id, organizationId], onDelete: Cascade)
   events           OpportunityEvent[]
   suggestions      AISuggestion[]
   outboundMessages OutboundMessage[]
 
   @@unique([organizationId, deduplicationKey])
+  @@unique([id, organizationId])
   @@index([organizationId, status, priority, detectedAt])
   @@index([organizationId, conversationId])
 }
@@ -401,7 +406,7 @@ model OpportunityEvent {
   metadata       Json?
   occurredAt     DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  opportunity    Opportunity  @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  opportunity    Opportunity  @relation(fields: [opportunityId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([organizationId, opportunityId, occurredAt])
 }
@@ -416,7 +421,7 @@ model ConsentRecord {
   capturedAt     DateTime
   revokedAt      DateTime?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contact        Contact      @relation(fields: [contactId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([organizationId, contactId, channel, capturedAt])
 }
@@ -447,7 +452,7 @@ model AISuggestion {
   status         String       @default("DRAFT")
   createdAt      DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  opportunity    Opportunity  @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  opportunity    Opportunity  @relation(fields: [opportunityId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([organizationId, opportunityId, createdAt])
 }
@@ -470,13 +475,14 @@ model OutboundMessage {
   createdAt               DateTime               @default(now())
   updatedAt               DateTime               @updatedAt
   organization            Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  conversation            Conversation           @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  opportunity             Opportunity?           @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  conversation            Conversation           @relation(fields: [conversationId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  opportunity             Opportunity?           @relation(fields: [opportunityId, organizationId], references: [id, organizationId], onDelete: Restrict)
   policyDecisions         PolicyDecision[]
   events                  OutboundMessageEvent[]
 
   @@unique([organizationId, idempotencyKey])
   @@unique([organizationId, externalMessageId])
+  @@unique([id, organizationId])
   @@index([organizationId, status, createdAt])
 }
 
@@ -490,7 +496,7 @@ model PolicyDecision {
   contextSnapshot   Json
   createdAt         DateTime         @default(now())
   organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  outboundMessage   OutboundMessage? @relation(fields: [outboundMessageId], references: [id], onDelete: Cascade)
+  outboundMessage   OutboundMessage? @relation(fields: [outboundMessageId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@index([organizationId, outboundMessageId, createdAt])
 }
@@ -504,7 +510,7 @@ model OutboundMessageEvent {
   payload            Json?
   occurredAt         DateTime        @default(now())
   organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  outboundMessage   OutboundMessage @relation(fields: [outboundMessageId], references: [id], onDelete: Cascade)
+  outboundMessage   OutboundMessage @relation(fields: [outboundMessageId, organizationId], references: [id, organizationId], onDelete: Cascade)
 
   @@unique([organizationId, externalEventId])
   @@index([organizationId, outboundMessageId, occurredAt])
@@ -521,7 +527,7 @@ model Message {
   payload           Json?
   occurredAt        DateTime
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation      Conversation @relation(fields: [conversationId, organizationId], references: [id, organizationId], onDelete: Cascade)
   webhookEvent      WebhookEvent? @relation(fields: [webhookEventId], references: [id], onDelete: SetNull)
   createdAt         DateTime     @default(now())
 
