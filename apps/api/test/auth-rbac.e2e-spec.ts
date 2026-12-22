@@ -6,17 +6,18 @@ import { InMemoryInvitationStore, InvitationService } from "../src/modules/membe
 
 describe("authentication and tenant RBAC", () => {
   it("rejects missing and expired sessions without leaking their state", async () => {
-    const now = new Date("2026-09-30T12:00:00Z");
+    let now = new Date("2026-09-30T12:00:00Z");
     const store = new InMemorySessionStore();
     const sessions = new SessionService(store, () => now);
     const expiredToken = await sessions.create({
       userId: "user-a",
       organizationId: "org-a",
       role: "OWNER",
-      expiresAt: new Date("2026-09-30T11:59:59Z"),
+      expiresAt: new Date("2026-09-30T12:00:01Z"),
     });
 
     await expect(sessions.requireSession(undefined)).rejects.toThrow("Authentication required");
+    now = new Date("2026-09-30T12:00:02Z");
     await expect(sessions.requireSession(expiredToken)).rejects.toThrow("Authentication required");
   });
 
