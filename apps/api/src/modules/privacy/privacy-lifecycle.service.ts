@@ -3,7 +3,7 @@ import type { TenantContext } from "@saas-lead/database";
 export type PrivacyRecord = { organizationId: string; subjectId: string; kind: string; data: Record<string, unknown> };
 export type PrivacyStatus = "QUEUED" | "RETAINED_LEGAL_HOLD" | "COMPLETED";
 export type PrivacyRequest = { id: string; organizationId: string; requestKey: string; subjectId: string; status: PrivacyStatus; legalHoldReason?: string; completedAt?: Date };
-export type SafeAuditEntry = { organizationId: string; actorId: string; action: string; resourceId: string; metadata: { subjectId: string; status: PrivacyStatus | "EXPORTED" } };
+export type SafeAuditEntry = { organizationId: string; actorId: string; action: string; resourceId: string; metadata: { status: PrivacyStatus | "EXPORTED" } };
 const secretKeys = new Set(["body", "content", "credentialReference", "email", "phone", "payload", "token"]);
 const omitSecrets = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).filter(([key]) => !secretKeys.has(key)));
 
@@ -35,10 +35,11 @@ export class PrivacyLifecycleService {
     this.store.records = this.store.records.filter((record) => record.organizationId !== request.organizationId || record.subjectId !== request.subjectId);
     request.status = "COMPLETED";
     request.completedAt = new Date();
-    this.store.audit.push({ organizationId: request.organizationId, actorId: "system", action: "privacy.deletion.completed", resourceId: request.id, metadata: { subjectId: request.subjectId, status: request.status } });
+    this.store.audit.push({ organizationId: request.organizationId, actorId: "system", action: "privacy.deletion.completed", resourceId: request.id, metadata: { status: request.status } });
     return request;
   }
   private audit(tenant: TenantContext, resourceId: string, subjectId: string, status: PrivacyStatus | "EXPORTED") {
-    this.store.audit.push({ organizationId: tenant.organizationId, actorId: tenant.userId, action: status === "EXPORTED" ? "privacy.export.completed" : "privacy.deletion.requested", resourceId, metadata: { subjectId, status } });
+    void subjectId;
+    this.store.audit.push({ organizationId: tenant.organizationId, actorId: tenant.userId, action: status === "EXPORTED" ? "privacy.export.completed" : "privacy.deletion.requested", resourceId, metadata: { status } });
   }
 }
