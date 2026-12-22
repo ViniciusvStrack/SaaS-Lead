@@ -87,6 +87,28 @@ jobs:
       - name: Run package tests
         run: pnpm --filter "${{ matrix.package }}" test
 
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Build-time Prisma configuration only; this job has no database service.
+      DATABASE_URL: postgresql://localhost:5432/saas_lead_build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build all packages
+        run: pnpm build
+
   repository-gates:
     name: Diff and secret scan
     runs-on: ubuntu-latest
@@ -109,3 +131,20 @@ jobs:
             exit 1
           fi
           echo "No credential-shaped values found in tracked files."
+      - name: Validate workflow and script syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/validate-env.mjs
+          node --check scripts/backup-restore-check.mjs
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const workflows = fs.readdirSync('.github/workflows').filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'));
+          if (workflows.length === 0) throw new Error('No workflow files found');
+          for (const file of workflows) {
+            const source = fs.readFileSync(`.github/workflows/${file}`, 'utf8');
+            if (!source.includes('name:')) throw new Error(`${file} has no workflow name`);
+            if (!source.includes('on:')) throw new Error(`${file} has no trigger`);
+          }
+          console.log(`Validated ${workflows.length} workflow files.`);
+          NODE
