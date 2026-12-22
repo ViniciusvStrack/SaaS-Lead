@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { TasksService, type TaskRepository } from "../src/modules/tasks/tasks.service.js";
 
 const policy = { consentStatus: "GRANTED" as const, optedOut: false, withinCustomerCareWindow: true, templateStatus: "APPROVED" as const, cooldownSatisfied: true, accountActive: true, actorCanApprove: true, contentHash: "same", approvedContentHash: "same" };
-function repository(): TaskRepository { return { findByOpportunity: vi.fn().mockResolvedValue(undefined), create: vi.fn().mockImplementation(async (task) => ({ id: "task-1", ...task })) }; }
+function repository(): TaskRepository { return { findByOpportunity: vi.fn().mockResolvedValue(undefined), list: vi.fn().mockResolvedValue([]), create: vi.fn().mockImplementation(async (task) => ({ id: "task-1", ...task })) }; }
 describe("TasksService", () => {
   it("creates a task for a high priority opportunity", async () => {
     const store = repository();

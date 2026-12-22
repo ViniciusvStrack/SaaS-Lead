@@ -1,2 +1,2 @@
-export type JarvisPath = "tasks/from-opportunity" | `calendar/events${string}` | `confirmations${string}` | "audit";
+export type JarvisPath = "tasks" | "tasks/from-opportunity" | `calendar/events${string}` | `confirmations${string}` | "audit";
 export async function callJarvis<T>(path: JarvisPath, init?: RequestInit): Promise<T> { const response = await fetch(`/api/jarvis/${path}`, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(typeof body?.message === "string" ? body.message : "JARVIS request failed"); return body as T; }
