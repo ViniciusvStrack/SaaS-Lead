@@ -8,6 +8,10 @@ O workflow `Quality Gate` deve estar verde antes do workflow completo `CI`.
 Configure somente no secret manager da plataforma; nunca em commits, artefatos ou
 logs. Cada ambiente deve possuir valores distintos para os secrets.
 
+Antes dos demais gates, execute `pnpm config:check:production`. O comando falha
+fechado para variáveis ausentes, placeholders, URLs inválidas ou JSON inválido e
+não imprime valores sensíveis.
+
 | Grupo | Variáveis obrigatórias | Verificação |
 |---|---|---|
 | Runtime | `NODE_ENV`, `API_PORT`, `API_BASE_URL` | valores sem placeholder e HTTPS público |
