@@ -2,10 +2,11 @@ import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers
 import type { DatabaseClient } from "@saas-lead/database";
 import { createTenantContext } from "@saas-lead/database";
 import { SessionService } from "../auth/session.service.js";
+import { AuthorizationService } from "../auth/authorization.service.js";
 
 @Controller("whatsapp")
 export class WhatsAppController {
-  constructor(@Inject("WHATSAPP_DATABASE") private readonly database: DatabaseClient, @Inject(SessionService) private readonly sessions: SessionService) {}
+  constructor(@Inject("WHATSAPP_DATABASE") private readonly database: DatabaseClient, @Inject(SessionService) private readonly sessions: SessionService, @Inject(AuthorizationService) private readonly authorization?: AuthorizationService) {}
 
   @Get("connections")
   async connections(@Headers("cookie") cookie?: string) {
@@ -15,7 +16,7 @@ export class WhatsAppController {
 
   @Post("connections")
   async connect(@Headers("cookie") cookie: string | undefined, @Body() body: { externalAccountId?: string; credentialReference?: string; externalNumberId?: string; displayNumber?: string }) {
-    const organizationId = await this.organizationId(cookie);
+    const session = await this.session(cookie); this.authorization?.require("whatsapp.manage", session); const organizationId = session.organizationId;
     for (const field of ["externalAccountId", "credentialReference", "externalNumberId"] as const) if (!body[field] || body[field]!.length > 200) throw new BadRequestException(`${field} is required`);
     const existingAccount = await this.database.whatsAppAccount.findUnique({ where: { externalAccountId: body.externalAccountId! }, select: { organizationId: true } });
     if (existingAccount && existingAccount.organizationId !== organizationId) throw new ForbiddenException("WhatsApp account belongs to another organization");
@@ -33,4 +34,5 @@ export class WhatsAppController {
     if (!membership || membership.status !== "ACTIVE") throw new UnauthorizedException("Authentication required");
     return createTenantContext(session).organizationId;
   }
+  private async session(cookie?: string) { const token = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("saas_lead_session="))?.slice("saas_lead_session=".length); return this.sessions.requireSession(token); }
 }

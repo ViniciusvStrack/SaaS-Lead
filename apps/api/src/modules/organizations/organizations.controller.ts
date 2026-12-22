@@ -4,12 +4,14 @@ import { createTenantContext } from "@saas-lead/database";
 import type { BusinessSettingsUpdate } from "./organization.repository.js";
 import type { OrganizationsService } from "./organizations.service.js";
 import { readSessionToken, SessionService } from "../auth/session.service.js";
+import { AuthorizationService } from "../auth/authorization.service.js";
 
 @Controller("organizations")
 export class OrganizationsController {
   constructor(
     @Inject("ORGANIZATIONS_SERVICE") private readonly organizations: OrganizationsService,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(AuthorizationService) private readonly authorization?: AuthorizationService,
   ) {}
 
   @Get("current/settings")
@@ -21,6 +23,7 @@ export class OrganizationsController {
   @Put("current/settings")
   async updateCurrentSettings(@Body() body: BusinessSettingsUpdate, @Headers("cookie") cookie?: string) {
     const session = await this.sessions.requireSession(this.readSessionToken(cookie));
+    this.authorization?.require("organization.update", session);
     return this.organizations.updateSettings(createTenantContext(session), session.organizationId, this.toUpdate(body));
   }
 
@@ -30,6 +33,7 @@ export class OrganizationsController {
     @Headers("cookie") cookie?: string,
   ) {
     const session = await this.requireOrganizationSession(cookie, organizationId);
+    this.authorization?.require("organization.update", session, { type: "organization", organizationId });
     return this.organizations.getSettings(
       createTenantContext(session),
       organizationId,
