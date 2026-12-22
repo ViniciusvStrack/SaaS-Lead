@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "dataPolicy": {
+    "allowedDimensions": ["service", "environment", "queue", "route", "status", "reason"],
+    "forbiddenFields": ["email", "phone", "authorization", "cookie", "token", "secret", "password", "requestBody", "responseBody", "organizationId", "userId"],
+    "correlationId": "opaque identifier only; never use as a tenant or user identifier"
+  },
+  "logs": {
+    "requiredFields": ["timestamp", "level", "service", "environment", "message", "correlationId"],
+    "levels": ["debug", "info", "warn", "error"],
+    "retentionDays": {"production": 30, "staging": 14},
+    "rules": ["structured JSON", "redact before emitting", "no request or response bodies", "sample debug logs in production"]
+  },
+  "metrics": {
+    "required": [
+      {"name": "http_requests_total", "type": "counter", "dimensions": ["service", "route", "status"]},
+      {"name": "http_request_duration_ms", "type": "histogram", "dimensions": ["service", "route"]},
+      {"name": "rate_limit_rejections_total", "type": "counter", "dimensions": ["service", "route", "reason"]},
+      {"name": "queue_jobs_total", "type": "counter", "dimensions": ["service", "queue", "status"]},
+      {"name": "queue_dlq_depth", "type": "gauge", "dimensions": ["service", "queue"]},
+      {"name": "readiness_dependency_up", "type": "gauge", "dimensions": ["service", "dependency"]}
+    ],
+    "rules": ["bounded dimensions only", "never label by tenant, email, phone or job payload", "counter resets are expected"]
+  },
+  "alerts": [
+    {"name": "ReadinessDependencyDown", "signal": "readiness_dependency_up == 0", "for": "2m", "severity": "critical"},
+    {"name": "QueueDeadLetterGrowth", "signal": "increase(queue_dlq_depth[10m]) > 0", "for": "5m", "severity": "high"},
+    {"name": "RateLimitRejectionSpike", "signal": "rate_limit_rejections_total > 20/min", "for": "5m", "severity": "medium"},
+    {"name": "HttpServerErrorRate", "signal": "5xx / requests > 5%", "for": "10m", "severity": "high"}
+  ],
+  "deadLetterQueue": {
+    "requiredFields": ["queue", "jobId", "attempts", "failureClass", "failedAt", "correlationId"],
+    "forbiddenFields": ["payload", "stack", "errorMessage", "headers", "cookies"],
+    "pageWhen": "depth increases for 5 minutes or oldest age exceeds 15 minutes",
+    "replay": "operator-approved, bounded batch, idempotency key preserved, outcome audited"
+  }
+}
