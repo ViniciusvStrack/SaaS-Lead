@@ -23,14 +23,16 @@ describe("commercial landing page", () => {
     expect(html).toContain("Essencial");
     expect(html).toContain("Crescimento");
     expect(html).toContain("Escala");
-    expect(html).toContain("R$ 199");
-    expect(html).toContain("R$ 399");
-    expect(html).toContain("R$ 799");
+    expect(html).toContain("R$ 397");
+    expect(html).toContain("R$ 897");
+    expect(html).toContain("R$ 1.797");
+    expect(html).toContain("R$ 3.497");
     expect(html).toContain("MAIS ESCOLHIDO");
-    expect((html.match(/Escolher plano/g) ?? []).length).toBe(3);
+    expect((html.match(/Escolher plano/g) ?? []).length).toBe(4);
     expect(html).toContain('href="/onboarding?plan=essential"');
     expect(html).toContain('href="/onboarding?plan=professional"');
     expect(html).toContain('href="/onboarding?plan=performance"');
+    expect(html).toContain('href="/onboarding?plan=jarvis"');
   });
 
   it("renders accessible FAQ details and core product content", () => {

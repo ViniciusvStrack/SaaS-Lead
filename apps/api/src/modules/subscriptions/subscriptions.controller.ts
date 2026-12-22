@@ -39,6 +39,7 @@ export class SubscriptionsController {
     const entitlements = subscription?.plan.entitlements && typeof subscription.plan.entitlements === "object" ? subscription.plan.entitlements as Record<string, unknown> : {};
     const usage = Object.fromEntries(rows.map((row) => [row.metric, row._sum.quantity ?? 0]));
     const limits = Object.fromEntries(Object.entries(entitlements).filter(([, value]) => typeof value === "number"));
+    for (const metric of Object.keys(limits)) if (!(metric in usage)) usage[metric] = 0;
     return { periodStart: start.toISOString(), planCode: subscription?.plan.code ?? null, usage, limits };
   }
 

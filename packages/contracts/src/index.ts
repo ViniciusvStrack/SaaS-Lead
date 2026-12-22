@@ -7,3 +7,5 @@ export type { OpportunityDetectionInput } from "./opportunities/opportunity.engi
 export { businessDays } from "./business-settings/business-settings.js";
 export type { BusinessDay, BusinessHoursPeriod, BusinessSettings, BusinessSettingsUpdate } from "./business-settings/business-settings.js";
 export type { BillingEventInput, BillingProvider, PlanContract, SubscriptionStatus, SubscriptionView, UsageInput } from "./billing/billing.js";
+export { COMMERCIAL_PLANS, COMMERCIAL_PLAN_CODES, findCommercialPlan } from "./billing/plans.js";
+export type { CommercialPlan } from "./billing/plans.js";
