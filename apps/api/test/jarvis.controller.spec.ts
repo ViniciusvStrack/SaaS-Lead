@@ -44,7 +44,7 @@ describe("Jarvis operational API", () => {
       ["post", "/jarvis/calendar/events", { title: "Call", startDate: "2026-12-22T10:00:00.000Z", endDate: "2026-12-22T11:00:00.000Z" }],
       ["delete", "/jarvis/calendar/events/event-1", undefined],
       ["post", "/jarvis/confirmations", { actionType: "DELETE", targetId: "target-1", targetType: "record" }],
-      ["post", "/jarvis/confirmations/confirmation-1/decision", { decision: "REJECTED" }],
+      ["post", "/jarvis/confirmations/confirmation-1/decision", { decision: "REJECT" }],
       ["post", "/jarvis/calls", { phoneNumber: "+5511999999999", direction: "INBOUND", status: "RINGING" }],
       ["post", "/jarvis/calls/call-1/commands", { command: "HANGUP" }],
     ] as const;
