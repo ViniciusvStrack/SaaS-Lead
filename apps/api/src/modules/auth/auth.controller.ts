@@ -33,7 +33,9 @@ export class AuthController {
 
   @Post("logout")
   async logout(@Headers("cookie") cookie: string | undefined, @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void }) {
-    await this.sessions.revoke(readSessionToken(cookie));
+    const token = readSessionToken(cookie);
+    await this.sessions.requireSession(token);
+    await this.sessions.revoke(token);
     response.setHeader("Set-Cookie", "saas_lead_session=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax");
     return { loggedOut: true };
   }

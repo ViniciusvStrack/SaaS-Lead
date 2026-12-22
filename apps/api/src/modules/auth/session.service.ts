@@ -22,17 +22,25 @@ export interface SessionMembershipValidator {
   validate(session: Omit<SessionRecord, "tokenHash">): Promise<Omit<SessionRecord, "tokenHash"> | undefined>;
 }
 
+export const SESSION_COOKIE_NAME = "saas_lead_session";
+
 export function readSessionToken(cookie?: string): string | undefined {
   if (!cookie) return undefined;
+  let found: string | undefined;
   for (const part of cookie.split(";")) {
     const [name, ...value] = part.trim().split("=");
-    if (name === "saas_lead_session") {
+    if (name === SESSION_COOKIE_NAME) {
       const token = value.join("=").trim();
       if (!token) return undefined;
-      try { return decodeURIComponent(token); } catch { return undefined; }
+      if (found !== undefined) return undefined;
+      try {
+        found = decodeURIComponent(token);
+      } catch {
+        return undefined;
+      }
     }
   }
-  return undefined;
+  return found;
 }
 
 export function hashOpaqueToken(token: string): string {
@@ -41,7 +49,7 @@ export function hashOpaqueToken(token: string): string {
 
 export function buildSessionCookie(token: string, secure: boolean): string {
   return [
-    `saas_lead_session=${token}`,
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     "Path=/",
     "HttpOnly",
     ...(secure ? ["Secure"] : []),
@@ -75,6 +83,9 @@ export class SessionService {
   ) {}
 
   async create(input: Omit<SessionRecord, "tokenHash">): Promise<string> {
+    if (!input.userId || !input.organizationId || input.expiresAt.getTime() <= this.now().getTime()) {
+      throw new UnauthorizedException("Invalid session claims");
+    }
     const token = randomBytes(32).toString("base64url");
     await this.store.save({ ...input, tokenHash: hashOpaqueToken(token) });
     return token;
