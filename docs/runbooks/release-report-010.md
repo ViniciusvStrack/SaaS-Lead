@@ -1,8 +1,8 @@
 # Relatório técnico de release — RELEASE-REPORT-010
 
-**Data do relatório:** 2026-12-22  
-**Branch avaliada:** `codex/security-billing-rbac`  
-**SHA avaliado:** `755dbad180d5cff38ae274d1e92a1358f87a9068`  
+**Data do relatório:** 2026-12-22
+**Branch avaliada:** `codex/security-billing-rbac`
+**SHA avaliado:** `755dbad180d5cff38ae274d1e92a1358f87a9068`
 **Decisão atual:** `NO-GO` para staging/produção até os bloqueios deste documento serem resolvidos.
 
 ## Escopo e integridade
