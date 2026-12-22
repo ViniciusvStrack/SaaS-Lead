@@ -12,10 +12,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  static-and-unit:
-    name: Typecheck and isolated tests
+  package-typecheck:
+    name: Typecheck (${{ matrix.package }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - '@saas-lead/config'
+          - '@saas-lead/contracts'
+          - '@saas-lead/ai'
+          - '@saas-lead/policy'
+          - '@saas-lead/whatsapp'
+          - '@saas-lead/observability'
+          - '@saas-lead/database'
+          - '@saas-lead/api'
+          - '@saas-lead/worker'
+          - '@saas-lead/web'
     env:
       # Prisma config requires a syntactically valid URL during typecheck;
       # this gate never connects to the database.
@@ -36,14 +50,62 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Typecheck workspace
-        run: pnpm typecheck
+      - name: Typecheck package
+        run: pnpm --filter "${{ matrix.package }}" typecheck
 
-      - name: Run isolated package tests
-        run: >-
-          pnpm --filter @saas-lead/config
-          --filter @saas-lead/ai
-          --filter @saas-lead/policy
-          --filter @saas-lead/whatsapp
-          --filter @saas-lead/observability
-          test
+  directed-tests:
+    name: Directed tests (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - '@saas-lead/config'
+          - '@saas-lead/ai'
+          - '@saas-lead/policy'
+          - '@saas-lead/whatsapp'
+          - '@saas-lead/observability'
+          - '@saas-lead/database'
+          - '@saas-lead/api'
+          - '@saas-lead/worker'
+          - '@saas-lead/web'
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saas_lead
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Run package tests
+        run: pnpm --filter "${{ matrix.package }}" test
+
+  repository-gates:
+    name: Diff and secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Check whitespace errors
+        run: git diff --check "${{ github.event.pull_request.base.sha || 'HEAD^' }}" HEAD
+      - name: Scan tracked files for credential-shaped values
+        shell: bash
+        run: |
+          set -euo pipefail
+          matches="$(git grep -nI -E '(OPENAI_API_KEY|META_APP_SECRET|META_WEBHOOK_VERIFY_TOKEN|MERCADOPAGO_ACCESS_TOKEN|MERCADOPAGO_WEBHOOK_SECRET|SESSION_SECRET|JWT_SECRET)[[:space:]]*[:=][[:space:]]*["'"']?[A-Za-z0-9_+/=-]{12,}' -- . ':(exclude)*.env.example' ':(exclude)docs/**' || true)"
+          if [[ -n "$matches" ]]; then
+            echo "Credential-shaped value found in tracked files:"
+            echo "$matches"
+            exit 1
+          fi
+          echo "No credential-shaped values found in tracked files."

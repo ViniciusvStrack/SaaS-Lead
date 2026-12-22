@@ -1,23 +1,36 @@
 # Quality Gate
 
-O workflow `Quality Gate` executa uma validação rápida em pull requests sem
+O workflow `Quality Gate` executa gates determinísticos em pull requests sem
 precisar de secrets, banco de dados, Redis ou qualquer serviço externo.
 
 Ele executa os comandos já definidos no monorepo:
 
 ```text
 pnpm install --frozen-lockfile --ignore-scripts
-pnpm typecheck
-pnpm --filter @saas-lead/config --filter @saas-lead/ai \
-  --filter @saas-lead/policy --filter @saas-lead/whatsapp \
-  --filter @saas-lead/observability test
+pnpm --filter <pacote> typecheck
+pnpm --filter <pacote> test
+git diff --check
 ```
 
 O gate é complementar ao workflow `CI`: a validação completa continua sendo
-responsável por lint, build, migrações e testes que exigem PostgreSQL ou Redis.
+responsável por lint, build, migrações e testes de integração. Typecheck e testes
+unitários são executados em matriz por pacote para localizar rapidamente a falha.
 O job fornece apenas uma `DATABASE_URL` local fictícia porque a configuração do
-Prisma exige uma URL sintaticamente válida durante o typecheck; nenhuma conexão
-é aberta e nenhuma credencial deve ser adicionada a este workflow.
+Prisma exige uma URL sintaticamente válida; nenhuma conexão é aberta e nenhuma
+credencial deve ser adicionada a este workflow. O scan básico falha quando um
+valor com formato de credencial aparece em arquivo rastreado, ignorando exemplos
+e documentação.
+
+## Gates de pull request
+
+- `package-typecheck`: typecheck isolado de cada pacote publicado/aplicação.
+- `directed-tests`: testes unitários de cada pacote sem Docker.
+- `repository-gates`: `git diff --check` e scan de credenciais.
+- `CI`: lint, build, migrações, integração e smoke system completos.
+
+Um gate verde não substitui a aprovação humana nem prova que credenciais reais
+foram configuradas. Ele impede que um release avance com falhas mecânicas
+conhecidas.
 
 ## Contrato de staging
 
