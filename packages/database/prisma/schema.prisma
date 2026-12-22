@@ -74,9 +74,82 @@ model Organization {
   commercialOutcomes CommercialOutcome[]
   privacyRequests    PrivacyRequest[]
   invitations        Invitation[]
+  tasks              Task[]
+  calendarEvents     CalendarEvent[]
+  approvalRequests   ApprovalRequest[]
+  auditDecisions     AuditDecision[]
   retentionPolicy    RetentionPolicy?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
+}
+
+model Task {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  opportunityId  String?      @db.Uuid
+  title          String
+  content        String
+  status         String       @default("PENDING")
+  priority       String       @default("MEDIUM")
+  createdById    String
+  knownValue     Decimal?     @db.Decimal(14, 2)
+  dueDate        DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@unique([organizationId, opportunityId])
+  @@index([organizationId, status, priority])
+}
+
+model CalendarEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  taskId         String?      @db.Uuid
+  title          String
+  description    String?
+  startDate      DateTime
+  endDate        DateTime
+  assigneeId     String?
+  location       String?
+  meetingLink    String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, startDate, endDate])
+}
+
+model ApprovalRequest {
+  id             String       @id @db.VarChar(32)
+  organizationId String       @db.Uuid
+  actorId        String
+  actionType     String
+  targetId       String
+  targetType     String
+  status         String       @default("PENDING")
+  metadata       Json?
+  createdAt      DateTime
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  confirmedBy    String?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, status, expiresAt])
+}
+
+model AuditDecision {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  actorId        String
+  action         String
+  targetType     String
+  targetId       String
+  decision       String
+  reasoning      String
+  confidence     Decimal?     @db.Decimal(5, 4)
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, createdAt])
+  @@index([organizationId, actorId, createdAt])
+  @@index([organizationId, targetId, createdAt])
 }
 
 model Session {
