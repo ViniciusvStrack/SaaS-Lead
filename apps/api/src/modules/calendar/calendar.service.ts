@@ -7,6 +7,7 @@ export interface CalendarRepository { create(event: CalendarEventInput): Promise
 export class CalendarService {
   constructor(private readonly repository: CalendarRepository) {}
   async create(input: CalendarEventInput): Promise<CalendarEvent> {
+    if (Number.isNaN(input.startDate.getTime()) || Number.isNaN(input.endDate.getTime())) throw new Error("Calendar event dates must be valid");
     if (input.endDate <= input.startDate) throw new Error("Calendar event end must be after start");
     return this.repository.create(input);
   }
