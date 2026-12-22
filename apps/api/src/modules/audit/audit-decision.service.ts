@@ -1,10 +1,12 @@
+import { redactAuditMetadata } from "./audit-redaction.js";
+
 export interface AuditDecisionInput { actorId: string; action: string; targetType: string; targetId: string; organizationId: string; decision: string; reasoning: string; confidence?: number; metadata?: Record<string, unknown>; }
 export interface AuditDecision extends AuditDecisionInput { id: string; createdAt: Date; }
 export interface AuditDecisionRepository { create(input: AuditDecision): Promise<AuditDecision>; list(organizationId: string, filter?: { actorId?: string; targetId?: string; from?: Date; to?: Date; limit?: number }): Promise<AuditDecision[]>; }
 
 export class AuditDecisionService {
   constructor(private readonly repository: AuditDecisionRepository, private readonly now = () => new Date()) {}
-  async record(input: AuditDecisionInput) { if (input.confidence !== undefined && (input.confidence < 0 || input.confidence > 1)) throw new Error("confidence must be between 0 and 1"); return this.repository.create({ ...input, id: crypto.randomUUID(), createdAt: this.now() }); }
+  async record(input: AuditDecisionInput) { if (input.confidence !== undefined && (input.confidence < 0 || input.confidence > 1)) throw new Error("confidence must be between 0 and 1"); return this.repository.create({ ...input, ...(input.metadata ? { metadata: redactAuditMetadata(input.metadata) } : {}), id: crypto.randomUUID(), createdAt: this.now() }); }
   list(organizationId: string, filter?: { actorId?: string; targetId?: string; from?: Date; to?: Date; limit?: number }) { const limit = Math.min(Math.max(filter?.limit ?? 50, 1), 100); return this.repository.list(organizationId, { ...filter, limit }); }
 }
 

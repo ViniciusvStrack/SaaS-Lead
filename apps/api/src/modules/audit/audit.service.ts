@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { TenantContext } from "@saas-lead/database";
+import { redactAuditMetadata } from "./audit-redaction.js";
 
 export interface AuditEntry {
   organizationId: string;
@@ -36,7 +37,7 @@ export class AuditService {
       action: event.action,
       resourceType: event.resourceType,
       ...(event.resourceId ? { resourceId: event.resourceId } : {}),
-      ...(event.metadata ? { metadata: event.metadata } : {}),
+      ...(event.metadata ? { metadata: redactAuditMetadata(event.metadata) } : {}),
       occurredAt: new Date(),
     });
   }
