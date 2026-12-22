@@ -1,6 +1,9 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Query, UnauthorizedException } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
 import { SessionService } from "../auth/session.service.js";
+import { AuthorizationService } from "../auth/authorization.service.js";
+import { readSessionToken } from "../auth/session.service.js";
+import type { SessionRecord } from "../auth/session.service.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { MercadoPagoProvider } from "./mercadopago.provider.js";
 import { idempotencyKeyForSubscription } from "./mercadopago.provider.js";
@@ -14,6 +17,7 @@ export class SubscriptionsController {
     @Inject("SUBSCRIPTION_STORE") private readonly store: PrismaSubscriptionStore,
     @Inject("MERCADOPAGO_WEBHOOK_SECRET") private readonly webhookSecret: string,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(AuthorizationService) private readonly authorization: AuthorizationService,
     @Inject("SUBSCRIPTIONS_DATABASE") private readonly database: DatabaseClient,
     @Inject(SubscriptionEntitlementService) private readonly entitlements: SubscriptionEntitlementService,
   ) {}
@@ -40,7 +44,9 @@ export class SubscriptionsController {
 
   @Post()
   async create(@Headers("cookie") cookie: string | undefined, @Body() body: { planCode?: string; payerEmail?: string; idempotencyKey?: string }) {
-    const organizationId = await this.organizationId(cookie);
+    const session = await this.session(cookie);
+    this.authorization.require("billing.manage", session);
+    const organizationId = session.organizationId;
     if (!body.planCode || !body.payerEmail) throw new UnauthorizedException("planCode and payerEmail are required");
     const idempotencyKey = body.idempotencyKey ?? idempotencyKeyForSubscription(organizationId, body.planCode);
     const existing = await this.store.findByIdempotency(organizationId, idempotencyKey);
@@ -57,12 +63,15 @@ export class SubscriptionsController {
     return this.entitlements.authorize({ organizationId, action: body.action });
   }
 
-  private async organizationId(cookie: string | undefined): Promise<string> {
-    const token = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("saas_lead_session="))?.slice("saas_lead_session=".length);
-    const session = await this.sessions.requireSession(token);
+  private async session(cookie: string | undefined): Promise<Omit<SessionRecord, "tokenHash">> {
+    const session = await this.sessions.requireSession(readSessionToken(cookie));
     const membership = await this.database.organizationMember.findUnique({ where: { organizationId_userId: { organizationId: session.organizationId, userId: session.userId } }, include: { organization: true, user: true } });
     if (!membership || membership.status !== "ACTIVE" || membership.organization.status !== "ACTIVE" || membership.user.status !== "ACTIVE") throw new UnauthorizedException("Authentication required");
-    return membership.organizationId;
+    return { ...session, organizationId: membership.organizationId, role: membership.role };
+  }
+
+  private async organizationId(cookie: string | undefined): Promise<string> {
+    return (await this.session(cookie)).organizationId;
   }
 
   @Post("webhook")
