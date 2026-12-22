@@ -1,0 +1,8 @@
+import { describe, expect, it, vi } from "vitest";
+import { PrismaTaskRepository } from "../src/modules/tasks/prisma-task.repository.js";
+import { PrismaCalendarRepository } from "../src/modules/calendar/prisma-calendar.repository.js";
+
+describe("Prisma Jarvis repositories", () => {
+  it("scopes task idempotency by organization", async () => { const database = { task: { findUnique: vi.fn().mockResolvedValue({ id: "task-1", organizationId: "org-a", opportunityId: "opp-1", title: "T", content: "C", status: "PENDING", priority: "HIGH", createdById: "system", knownValue: null }) } }; const result = await new PrismaTaskRepository(database as never).findByOpportunity("org-a", "opp-1"); expect(result?.id).toBe("task-1"); expect(database.task.findUnique).toHaveBeenCalledWith({ where: { organizationId_opportunityId: { organizationId: "org-a", opportunityId: "opp-1" } } }); });
+  it("scopes calendar reads and deletes by organization", async () => { const database = { calendarEvent: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(undefined), deleteMany: vi.fn().mockResolvedValue({ count: 0 }) } }; const repository = new PrismaCalendarRepository(database as never); await repository.list("org-a", new Date("2026-12-21"), new Date("2026-12-22")); await repository.delete("org-a", "event-1"); expect(database.calendarEvent.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ organizationId: "org-a" }) })); expect(database.calendarEvent.deleteMany).toHaveBeenCalledWith({ where: { organizationId: "org-a", id: "event-1" } }); });
+});
