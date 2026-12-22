@@ -11,20 +11,20 @@ export class OrganizationsController {
   constructor(
     @Inject("ORGANIZATIONS_SERVICE") private readonly organizations: OrganizationsService,
     @Inject(SessionService) private readonly sessions: SessionService,
-    @Inject(AuthorizationService) private readonly authorization?: AuthorizationService,
+    @Inject(AuthorizationService) private readonly authorization: AuthorizationService,
   ) {}
 
   @Get("current/settings")
   async getCurrentSettings(@Headers("cookie") cookie?: string) {
     const session = await this.sessions.requireSession(this.readSessionToken(cookie));
-    this.authorization?.require("organization.read", session);
+    this.authorization.require("organization.read", session);
     return this.organizations.getSettings(createTenantContext(session), session.organizationId);
   }
 
   @Put("current/settings")
   async updateCurrentSettings(@Body() body: BusinessSettingsUpdate, @Headers("cookie") cookie?: string) {
     const session = await this.sessions.requireSession(this.readSessionToken(cookie));
-    this.authorization?.require("organization.update", session);
+    this.authorization.require("organization.update", session);
     return this.organizations.updateSettings(createTenantContext(session), session.organizationId, this.toUpdate(body));
   }
 
@@ -34,7 +34,7 @@ export class OrganizationsController {
     @Headers("cookie") cookie?: string,
   ) {
     const session = await this.requireOrganizationSession(cookie, organizationId);
-    this.authorization?.require("organization.read", session, { type: "organization", organizationId });
+    this.authorization.require("organization.read", session, { type: "organization", organizationId });
     return this.organizations.getSettings(
       createTenantContext(session),
       organizationId,
@@ -48,7 +48,7 @@ export class OrganizationsController {
     @Headers("cookie") cookie?: string,
   ) {
     const session = await this.requireOrganizationSession(cookie, organizationId);
-    this.authorization?.require("organization.update", session, { type: "organization", organizationId });
+    this.authorization.require("organization.update", session, { type: "organization", organizationId });
     const update = this.toUpdate(body);
     return this.organizations.updateSettings(
       createTenantContext(session),
