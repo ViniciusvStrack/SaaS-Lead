@@ -42,13 +42,14 @@ const faqs = [
 export default function SitePage() {
   return (
     <main className="site-page">
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
       <nav className="site-nav" aria-label="Navegação principal">
         <Link className="brand" href="/site" aria-label="SaaS Lead, início"><span className="brand-mark">SL</span><span>SaaS Lead</span></Link>
         <div className="nav-links"><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#faq">FAQ</a></div>
         <div className="nav-actions"><Link className="login-link" href="/login">Entrar</Link><Link className="button button-small" href="/login?next=%2Fonboarding">Começar agora <span aria-hidden="true">↗</span></Link></div>
       </nav>
 
-      <section className="hero" aria-labelledby="hero-title">
+      <div id="conteudo"><section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow"><span className="pulse" aria-hidden="true" /> Inteligência comercial que trabalha junto</p>
           <h1 id="hero-title">Menos conversa perdida. <em>Mais negócio fechado.</em></h1>
@@ -56,7 +57,7 @@ export default function SitePage() {
         <div className="hero-actions"><Link className="button button-primary" href="/login?next=%2Fonboarding" aria-label="Começar gratuitamente no SaaS Lead">Começar gratuitamente <span aria-hidden="true">↗</span></Link><Link className="text-link" href="/login">Já tenho uma conta <span aria-hidden="true">→</span></Link></div>
           <p className="fine-print">Sem cartão de crédito · configuração em poucos minutos</p>
         </div>
-        <div className="hero-visual" aria-label="Prévia do painel SaaS Lead">
+        <div className="hero-visual" role="img" aria-label="Prévia ilustrativa do painel SaaS Lead com oportunidades prioritárias">
           <div className="visual-top"><span className="window-dots"><i /><i /><i /></span><span>VISÃO GERAL <b>● AO VIVO</b></span></div>
           <div className="visual-heading"><div><small>Bom dia, time.</small><h2>Onde agir agora</h2></div><span className="date">Hoje, 24 nov</span></div>
           <div className="signal-card"><div className="signal-icon">↗</div><div><small>PRIORIDADE ALTA</small><strong>8 oportunidades prontas para avançar</strong><p>+32% de intenção detectada esta semana</p></div><span className="card-arrow">→</span></div>
@@ -76,7 +77,7 @@ export default function SitePage() {
       <section className="faq section" id="faq"><div className="faq-title"><p className="eyebrow">Perguntas frequentes</p><h2>Ficou alguma dúvida?</h2><p>Se não encontrou o que procura, fale com nosso time.</p><a className="text-link" href="mailto:oi@saaslead.com.br">Falar com a gente <span aria-hidden="true">→</span></a></div><div className="faq-list">{faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></section>
 
       <section className="final-cta"><div><p className="eyebrow">O próximo cliente está na sua operação</p><h2>Comece a enxergar<br /><em>as oportunidades.</em></h2></div><Link className="button button-light" href="/login?next=%2Fonboarding">Começar gratuitamente <span aria-hidden="true">↗</span></Link></section>
-      <footer className="site-footer"><Link className="brand" href="/site"><span className="brand-mark">SL</span><span>SaaS Lead</span></Link><p>Inteligência comercial para quem faz acontecer.</p><div><a href="#como-funciona">Produto</a><a href="#planos">Planos</a><a href="mailto:oi@saaslead.com.br">Contato</a></div><small>© 2026 SaaS Lead. Feito para vender melhor.</small></footer>
+      <footer className="site-footer"><Link className="brand" href="/site"><span className="brand-mark">SL</span><span>SaaS Lead</span></Link><p>Inteligência comercial para quem faz acontecer.</p><div><a href="#como-funciona">Produto</a><a href="#planos">Planos</a><a href="mailto:oi@saaslead.com.br">Contato</a></div><small>© 2026 SaaS Lead. Feito para vender melhor.</small></footer></div>
     </main>
   );
 }
