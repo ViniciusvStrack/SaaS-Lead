@@ -14,20 +14,31 @@ export interface StoredInboundWebhook {
   occurredAt: Date;
 }
 
+export type InboundProcessingStatus = "PENDING" | "PROCESSING" | "PROCESSED" | "FAILED";
+
+export interface InboundProcessingMetrics {
+  increment(name: "received" | "processed" | "deduplicated" | "failed", organizationId: string): void;
+}
+
 export interface ConversationStore {
   loadWebhookForTenant(webhookEventId: string, organizationId: string): Promise<StoredInboundWebhook | undefined>;
   applyInboundAtomically(event: InboundMessageEvent): Promise<ConversationSnapshot>;
+  markProcessing?(webhookEventId: string, organizationId: string): Promise<boolean>;
+  markFailed?(webhookEventId: string, organizationId: string): Promise<void>;
 }
 
 export class NormalizeInboundProcessor {
-  constructor(private readonly store: ConversationStore) {}
+  constructor(private readonly store: ConversationStore, private readonly metrics: InboundProcessingMetrics = { increment: () => undefined }) {}
 
   async process(job: NormalizeWebhookJob): Promise<ConversationSnapshot> {
     requireJobIdentity(job);
+    this.metrics.increment("received", job.organizationId);
+    const claimed = await this.store.markProcessing?.(job.webhookEventId, job.organizationId);
+    if (claimed === false) this.metrics.increment("deduplicated", job.organizationId);
     const webhook = await this.store.loadWebhookForTenant(job.webhookEventId, job.organizationId);
     if (!webhook) throw new Error("Webhook event not found");
-
-    return this.store.applyInboundAtomically({
+    try {
+      const snapshot = await this.store.applyInboundAtomically({
       webhookEventId: webhook.id as WebhookEventId,
       organizationId: webhook.organizationId as OrganizationId,
       phoneNumberId: webhook.phoneNumberId,
@@ -36,6 +47,13 @@ export class NormalizeInboundProcessor {
       ...(webhook.senderName ? { contactName: webhook.senderName } : {}),
       body: webhook.body,
       occurredAt: webhook.occurredAt,
-    });
+      });
+      this.metrics.increment("processed", job.organizationId);
+      return snapshot;
+    } catch (error) {
+      await this.store.markFailed?.(job.webhookEventId, job.organizationId);
+      this.metrics.increment("failed", job.organizationId);
+      throw error;
+    }
   }
 }

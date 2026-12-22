@@ -21,6 +21,25 @@ const event = (overrides: Partial<StoredWebhookEvent> = {}): StoredWebhookEvent 
 });
 
 describe("NormalizeInboundProcessor", () => {
+  it("tracks bounded processing metrics without exposing message data", async () => {
+    const events: Array<{ name: string; organizationId: string }> = [];
+    const store = new InMemoryConversationStore([event()]);
+    const processor = new NormalizeInboundProcessor(store, { increment: (name, organizationId) => events.push({ name, organizationId }) });
+    await processor.process({ webhookEventId: "webhook-1", organizationId: "org-a" });
+    expect(events.map(({ name }) => name)).toEqual(["received", "processed"]);
+    expect(JSON.stringify(events)).not.toContain("Olá");
+    expect(store.webhookEvents.get("webhook-1")?.status).toBe("PROCESSED");
+  });
+
+  it("marks a failed attempt and allows a later retry to process exactly once", async () => {
+    const store = new InMemoryConversationStore([event()], { failAfterMessageOnce: true });
+    const processor = new NormalizeInboundProcessor(store);
+    await expect(processor.process({ webhookEventId: "webhook-1", organizationId: "org-a" })).rejects.toThrow("simulated partial failure");
+    expect(store.webhookEvents.get("webhook-1")?.status).toBe("FAILED");
+    await processor.process({ webhookEventId: "webhook-1", organizationId: "org-a" });
+    expect(store.messages).toHaveLength(1);
+    expect(store.webhookEvents.get("webhook-1")?.status).toBe("PROCESSED");
+  });
   it("creates an auditable dead-letter without exposing an error stack", () => {
     expect(
       toDeadLetter(

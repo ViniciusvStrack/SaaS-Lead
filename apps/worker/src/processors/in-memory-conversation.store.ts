@@ -1,16 +1,16 @@
 import type { ConversationSnapshot, InboundMessageEvent } from "@saas-lead/contracts";
 
-import type { ConversationStore, StoredInboundWebhook } from "./normalize-inbound.processor.js";
+import type { ConversationStore, InboundProcessingStatus, StoredInboundWebhook } from "./normalize-inbound.processor.js";
 
 export interface StoredWebhookEvent extends StoredInboundWebhook {
   externalId: string;
-  status?: "PENDING" | "PROCESSED" | "FAILED";
+  status?: InboundProcessingStatus;
   attempts?: number;
 }
 
 interface ContactRecord { id: string; organizationId: string; externalContactId: string; name?: string }
 interface MessageRecord { id: string; organizationId: string; conversationId: string; externalMessageId: string; body: string; occurredAt: Date }
-type CompleteWebhook = StoredWebhookEvent & { status: "PENDING" | "PROCESSED" | "FAILED"; attempts: number };
+type CompleteWebhook = StoredWebhookEvent & { status: InboundProcessingStatus; attempts: number };
 
 export class InMemoryConversationStore implements ConversationStore {
   readonly webhookEvents = new Map<string, CompleteWebhook>();
@@ -32,6 +32,23 @@ export class InMemoryConversationStore implements ConversationStore {
     if (!webhook || webhook.organizationId !== organizationId) return undefined;
     webhook.attempts += 1;
     return webhook;
+  }
+
+  async markProcessing(webhookEventId: string, organizationId: string): Promise<boolean> {
+    return this.withLock(async () => {
+      const webhook = this.webhookEvents.get(webhookEventId);
+      if (!webhook || webhook.organizationId !== organizationId) return false;
+      if (webhook.status === "PROCESSED" || webhook.status === "PROCESSING") return false;
+      webhook.status = "PROCESSING";
+      return true;
+    });
+  }
+
+  async markFailed(webhookEventId: string, organizationId: string): Promise<void> {
+    await this.withLock(async () => {
+      const webhook = this.webhookEvents.get(webhookEventId);
+      if (webhook?.organizationId === organizationId && webhook.status !== "PROCESSED") webhook.status = "FAILED";
+    });
   }
 
   async applyInboundAtomically(event: InboundMessageEvent): Promise<ConversationSnapshot> {
@@ -75,7 +92,7 @@ export class InMemoryConversationStore implements ConversationStore {
         this.contacts = previousContacts;
         this.conversations = previousConversations;
         this.messages = previousMessages;
-        webhook.status = "PENDING";
+        webhook.status = "FAILED";
         throw error;
       }
     });
