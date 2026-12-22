@@ -74,7 +74,7 @@ describe("security regression suite", () => {
     const effectiveTenant = session.organizationId;
     expect(effectiveTenant).toBe("org-a");
     expect(forged.organizationId).not.toBe(effectiveTenant);
-    expect(authorization.authorize("organization.read", forged, session)).toEqual({
+    expect(authorization.authorize("organization.read", { type: _source, ...forged }, session)).toEqual({
       allowed: false,
       reason: "tenant_mismatch",
     });
@@ -108,9 +108,9 @@ describe("security regression suite", () => {
   it("allows operational actions only for permitted roles and same tenant", () => {
     const sensitive: AuthorizationAction[] = ["billing.manage", "whatsapp.manage", "jarvis.operate", "organization.update"];
     for (const action of sensitive) {
-      expect(() => authorization.require(action, makeSession("OWNER", "org-a"), { organizationId: "org-a" })).not.toThrow();
-      expect(() => authorization.require(action, makeSession("AGENT", "org-a"), { organizationId: "org-a" })).toThrow();
-      expect(() => authorization.require(action, makeSession("OWNER", "org-b"), { organizationId: "org-a" })).toThrow("Organization access denied");
+      expect(() => authorization.require(action, makeSession("OWNER", "org-a"), { type: action, organizationId: "org-a" })).not.toThrow();
+      expect(() => authorization.require(action, makeSession("AGENT", "org-a"), { type: action, organizationId: "org-a" })).toThrow();
+      expect(() => authorization.require(action, makeSession("OWNER", "org-b"), { type: action, organizationId: "org-a" })).toThrow("Organization access denied");
     }
   });
 
