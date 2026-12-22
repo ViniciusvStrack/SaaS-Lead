@@ -55,7 +55,7 @@ describe("JARVIS read/write authorization policy", () => {
       ["post", "/jarvis/calendar/events", eventBody],
       ["delete", "/jarvis/calendar/events/event-1", undefined],
       ["post", "/jarvis/confirmations", { actionType: "DELETE", targetId: "target-1", targetType: "record" }],
-      ["post", "/jarvis/confirmations/confirmation-1/decision", { decision: "REJECTED" }],
+      ["post", "/jarvis/confirmations/confirmation-1/decision", { decision: "REJECT" }],
       ["post", "/jarvis/calls", { phoneNumber: "+5511999999999", direction: "INBOUND", status: "RINGING" }],
       ["post", "/jarvis/calls/call-1/commands", { command: "HANGUP" }],
     ] as const;

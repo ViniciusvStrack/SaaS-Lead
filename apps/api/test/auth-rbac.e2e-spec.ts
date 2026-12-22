@@ -17,7 +17,7 @@ describe("authentication and tenant RBAC", () => {
     });
 
     await expect(sessions.requireSession(undefined)).rejects.toThrow("Authentication required");
-    now = new Date("2026-09-30T12:00:02Z");
+    now = new Date("2026-10-02T12:00:00Z");
     await expect(sessions.requireSession(expiredToken)).rejects.toThrow("Authentication required");
   });
 

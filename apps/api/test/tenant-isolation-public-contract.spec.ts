@@ -5,6 +5,7 @@ import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SessionService } from "../src/modules/auth/session.service.js";
+import { AuthorizationService } from "../src/modules/auth/authorization.service.js";
 import { OrganizationsController } from "../src/modules/organizations/organizations.controller.js";
 
 describe("public tenant-isolation contract", () => {
@@ -30,12 +31,13 @@ describe("public tenant-isolation contract", () => {
   });
 
   async function createApp() {
-    Reflect.defineMetadata("design:paramtypes", [Object, SessionService], OrganizationsController);
+    Reflect.defineMetadata("design:paramtypes", [Object, SessionService, AuthorizationService], OrganizationsController);
     const module = await Test.createTestingModule({
       controllers: [OrganizationsController],
       providers: [
         { provide: "ORGANIZATIONS_SERVICE", useValue: organizations },
         { provide: SessionService, useValue: { requireSession } },
+        { provide: AuthorizationService, useValue: new AuthorizationService() },
       ],
     }).compile();
     const nestApp = module.createNestApplication();
