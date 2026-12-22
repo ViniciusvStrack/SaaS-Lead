@@ -8,10 +8,15 @@ import { DailyReportService } from "../src/modules/jarvis/daily-report.service.j
 import { TasksService } from "../src/modules/tasks/tasks.service.js";
 import { TelephonyService } from "../src/modules/telephony/telephony.service.js";
 import { PolicyEngine } from "@saas-lead/policy";
+import { AuthorizationService } from "../src/modules/auth/authorization.service.js";
 
-describe("Jarvis runtime composition", () => {
+const jarvisDatabaseSuite = process.env.DATABASE_URL ? describe : describe.skip;
+
+jarvisDatabaseSuite("Jarvis runtime composition", () => {
   it("loads all local services in one Nest module", async () => {
-    const module = await Test.createTestingModule({ imports: [JarvisModule] }).compile();
+    const module = await Test.createTestingModule({ imports: [JarvisModule] })
+      .overrideProvider(AuthorizationService).useValue(new AuthorizationService())
+      .compile();
     expect(module.get(PolicyEngine)).toBeInstanceOf(PolicyEngine);
     expect(module.get(AuditDecisionService)).toBeInstanceOf(AuditDecisionService);
     expect(module.get(CalendarService)).toBeInstanceOf(CalendarService);

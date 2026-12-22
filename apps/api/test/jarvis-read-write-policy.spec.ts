@@ -9,15 +9,18 @@ import { ConfirmationService } from "../src/modules/approval/confirmation.servic
 import { AuditDecisionService } from "../src/modules/audit/audit-decision.service.js";
 import { DailyReportService } from "../src/modules/jarvis/daily-report.service.js";
 import { TelephonyService } from "../src/modules/telephony/telephony.service.js";
+import { AuthorizationService } from "../src/modules/auth/authorization.service.js";
 
 const organizationId = "66666666-6666-4666-8666-666666666666";
 const eventBody = { title: "Reunião", startDate: "2026-12-22T10:00:00.000Z", endDate: "2026-12-22T11:00:00.000Z" };
 
 describe("JARVIS read/write authorization policy", () => {
   async function application() {
+    process.env.DATABASE_URL ??= "postgresql://postgres:postgres@localhost:5432/saas_lead";
     const sessions = new SessionService(new InMemorySessionStore());
     const module = await Test.createTestingModule({ imports: [JarvisModule] })
       .overrideProvider(SessionService).useValue(sessions)
+      .overrideProvider(AuthorizationService).useValue(new AuthorizationService())
       .overrideProvider(TasksService).useValue({ createFromOpportunity: async (input: Record<string, unknown>) => ({ id: "task-1", ...input }), list: async () => [] })
       .overrideProvider(CalendarService).useValue({ create: async (input: Record<string, unknown>) => ({ id: "event-1", ...input }), list: async () => [], delete: async () => undefined })
       .overrideProvider(ConfirmationService).useValue({ request: async (input: Record<string, unknown>) => ({ id: "confirmation-1", ...input }), list: async () => [], decide: async (input: Record<string, unknown>) => ({ id: input.confirmationId, ...input }) })
