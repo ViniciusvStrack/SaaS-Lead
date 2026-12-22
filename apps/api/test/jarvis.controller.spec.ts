@@ -8,15 +8,15 @@ import { DailyReportService } from "../src/modules/jarvis/daily-report.service.j
 import { TelephonyService } from "../src/modules/telephony/telephony.service.js";
 import { CalendarService } from "../src/modules/calendar/calendar.service.js";
 
-describe("Jarvis operational API", () => {
+const jarvisDatabaseSuite = process.env.DATABASE_URL ? describe : describe.skip;
+
+jarvisDatabaseSuite("Jarvis operational API", () => {
   it("derives organization and actor from the authenticated cookie", async () => {
-    process.env.DATABASE_URL ??= "postgresql://postgres:postgres@localhost:5432/saas_lead";
     const sessions = new SessionService(new InMemorySessionStore()); const module = await Test.createTestingModule({ imports: [JarvisModule] }).overrideProvider(SessionService).useValue(sessions).overrideProvider(ConfirmationService).useValue({ request: async (input: Record<string, unknown>) => ({ ...input, id: "confirmation-1", status: "PENDING" }) }).overrideProvider(DailyReportService).useValue({ generate: async (organizationId: string, date: Date) => ({ organizationId, date: date.toISOString().slice(0, 10), totalOpportunities: 4, newOpportunities: 2, approvedOutbounds: 1, sentOutbounds: 1, blockedOutbounds: 0, totalValue: 1250, topOpportunities: [] }) }).compile(); const app = module.createNestApplication(); await app.init(); const token = await sessions.create({ userId: "user-a", organizationId: "11111111-1111-4111-8111-111111111111", role: "OWNER", expiresAt: new Date("2030-01-01") });
     const response = await request(app.getHttpServer()).post("/jarvis/confirmations").set("Cookie", `saas_lead_session=${token}`).send({ actionType: "DELETE", targetId: "target-1", targetType: "record" }).expect(201);
     expect(response.body).toMatchObject({ organizationId: "11111111-1111-4111-8111-111111111111", actorId: "user-a", status: "PENDING" }); await app.close();
   });
   it("returns the authenticated organization's daily report", async () => {
-    process.env.DATABASE_URL ??= "postgresql://postgres:postgres@localhost:5432/saas_lead";
     const sessions = new SessionService(new InMemorySessionStore()); const module = await Test.createTestingModule({ imports: [JarvisModule] }).overrideProvider(SessionService).useValue(sessions).overrideProvider(DailyReportService).useValue({ generate: async (organizationId: string, date: Date) => ({ organizationId, date: date.toISOString().slice(0, 10), totalOpportunities: 4, newOpportunities: 2, approvedOutbounds: 1, sentOutbounds: 1, blockedOutbounds: 0, totalValue: 1250, topOpportunities: [] }) }).compile(); const app = module.createNestApplication(); await app.init(); const token = await sessions.create({ userId: "user-a", organizationId: "22222222-2222-4222-8222-222222222222", role: "OWNER", expiresAt: new Date("2030-01-01") });
     await request(app.getHttpServer()).get("/jarvis/report?date=2026-12-21").set("Cookie", `saas_lead_session=${token}`).expect(200).expect(({ body }) => { expect(body.organizationId).toBe("22222222-2222-4222-8222-222222222222"); expect(body.totalOpportunities).toBe(4); }); await app.close();
   });
