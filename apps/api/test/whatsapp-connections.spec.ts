@@ -17,12 +17,13 @@ function createController() {
     whatsAppAccount: {
       findMany: vi.fn(),
       findUnique: vi.fn().mockResolvedValue(undefined),
-      upsert: vi.fn(),
+      upsert: vi.fn().mockResolvedValue({ id: "database-id" }),
     },
     whatsAppNumber: {
       findUnique: vi.fn().mockResolvedValue(undefined),
-      upsert: vi.fn(),
+      upsert: vi.fn().mockResolvedValue({ id: "database-id" }),
     },
+    $transaction: vi.fn(async (callback: (database: unknown) => unknown) => callback(database)),
   };
   const sessions = {
     requireSession: vi.fn().mockResolvedValue(session),
@@ -100,7 +101,6 @@ describe("WhatsAppController connections", () => {
         credentialReference: "secret-ref",
       },
       update: {
-        organizationId: "org-1",
         credentialReference: "secret-ref",
         status: "ACTIVE",
       },
@@ -114,7 +114,6 @@ describe("WhatsAppController connections", () => {
         displayNumber: "+55 11 99999-0000",
       },
       update: {
-        organizationId: "org-1",
         accountId: "account-db-1",
         displayNumber: "+55 11 99999-0000",
         status: "ACTIVE",
@@ -130,5 +129,45 @@ describe("WhatsAppController connections", () => {
       externalAccountId: "account-1", credentialReference: "secret-ref", externalNumberId: "number-1",
     })).rejects.toThrow("belongs to another organization");
     expect(database.whatsAppAccount.upsert).not.toHaveBeenCalled();
+  });
+
+  it("rejects a number already owned by another organization without changing either owner", async () => {
+    const { controller, database } = createController();
+    database.whatsAppNumber.findUnique.mockResolvedValue({ organizationId: "org-other" });
+
+    await expect(controller.connect("saas_lead_session=session-token", {
+      externalAccountId: "account-1", credentialReference: "secret-ref", externalNumberId: "number-1",
+    })).rejects.toThrow("belongs to another organization");
+
+    expect(database.whatsAppAccount.upsert).not.toHaveBeenCalled();
+    expect(database.whatsAppNumber.upsert).not.toHaveBeenCalled();
+  });
+
+  it("reconnects the same organization without writing a new organization owner", async () => {
+    const { controller, database } = createController();
+    database.whatsAppAccount.findUnique.mockResolvedValue({ organizationId: "org-1" });
+    database.whatsAppNumber.findUnique.mockResolvedValue({ organizationId: "org-1" });
+    database.whatsAppAccount.upsert.mockResolvedValue({ id: "account-db-1" });
+    database.whatsAppNumber.upsert.mockResolvedValue({ id: "number-db-1" });
+
+    await controller.connect("saas_lead_session=session-token", {
+      externalAccountId: "account-1", credentialReference: "rotated-secret", externalNumberId: "number-1",
+    });
+
+    expect(database.whatsAppAccount.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { credentialReference: "rotated-secret", status: "ACTIVE" } }));
+    expect(database.whatsAppNumber.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { accountId: "account-db-1", status: "ACTIVE" } }));
+    expect(database.whatsAppAccount.upsert.mock.calls[0]![0].update).not.toHaveProperty("organizationId");
+    expect(database.whatsAppNumber.upsert.mock.calls[0]![0].update).not.toHaveProperty("organizationId");
+  });
+
+  it("evaluates ownership checks inside the transaction", async () => {
+    const { controller, database } = createController();
+    await controller.connect("saas_lead_session=session-token", {
+      externalAccountId: "account-1", credentialReference: "secret-ref", externalNumberId: "number-1",
+    });
+
+    expect(database.$transaction).toHaveBeenCalledTimes(1);
+    expect(database.whatsAppAccount.findUnique).toHaveBeenCalled();
+    expect(database.whatsAppNumber.findUnique).toHaveBeenCalled();
   });
 });

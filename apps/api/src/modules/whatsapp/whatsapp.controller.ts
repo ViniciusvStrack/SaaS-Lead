@@ -18,13 +18,15 @@ export class WhatsAppController {
   async connect(@Headers("cookie") cookie: string | undefined, @Body() body: { externalAccountId?: string; credentialReference?: string; externalNumberId?: string; displayNumber?: string }) {
     const session = await this.session(cookie); this.authorization?.require("whatsapp.manage", session); const organizationId = session.organizationId;
     for (const field of ["externalAccountId", "credentialReference", "externalNumberId"] as const) if (!body[field] || body[field]!.length > 200) throw new BadRequestException(`${field} is required`);
-    const existingAccount = await this.database.whatsAppAccount.findUnique({ where: { externalAccountId: body.externalAccountId! }, select: { organizationId: true } });
-    if (existingAccount && existingAccount.organizationId !== organizationId) throw new ForbiddenException("WhatsApp account belongs to another organization");
-    const existingNumber = await this.database.whatsAppNumber.findUnique({ where: { externalNumberId: body.externalNumberId! }, select: { organizationId: true } });
-    if (existingNumber && existingNumber.organizationId !== organizationId) throw new ForbiddenException("WhatsApp number belongs to another organization");
-    const account = await this.database.whatsAppAccount.upsert({ where: { externalAccountId: body.externalAccountId! }, create: { organizationId, externalAccountId: body.externalAccountId!, credentialReference: body.credentialReference! }, update: { organizationId, credentialReference: body.credentialReference!, status: "ACTIVE" } });
-    const number = await this.database.whatsAppNumber.upsert({ where: { externalNumberId: body.externalNumberId! }, create: { organizationId, accountId: account.id, externalNumberId: body.externalNumberId!, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}) }, update: { organizationId, accountId: account.id, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}), status: "ACTIVE" } });
-    return { accountId: account.id, numberId: number.id, status: "ACTIVE" };
+    return this.database.$transaction(async (database) => {
+      const existingAccount = await database.whatsAppAccount.findUnique({ where: { externalAccountId: body.externalAccountId! }, select: { organizationId: true } });
+      if (existingAccount && existingAccount.organizationId !== organizationId) throw new ForbiddenException("WhatsApp account belongs to another organization");
+      const existingNumber = await database.whatsAppNumber.findUnique({ where: { externalNumberId: body.externalNumberId! }, select: { organizationId: true } });
+      if (existingNumber && existingNumber.organizationId !== organizationId) throw new ForbiddenException("WhatsApp number belongs to another organization");
+      const account = await database.whatsAppAccount.upsert({ where: { externalAccountId: body.externalAccountId! }, create: { organizationId, externalAccountId: body.externalAccountId!, credentialReference: body.credentialReference! }, update: { credentialReference: body.credentialReference!, status: "ACTIVE" } });
+      const number = await database.whatsAppNumber.upsert({ where: { externalNumberId: body.externalNumberId! }, create: { organizationId, accountId: account.id, externalNumberId: body.externalNumberId!, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}) }, update: { accountId: account.id, ...(body.displayNumber ? { displayNumber: body.displayNumber } : {}), status: "ACTIVE" } });
+      return { accountId: account.id, numberId: number.id, status: "ACTIVE" };
+    });
   }
 
   private async organizationId(cookie?: string): Promise<string> {
