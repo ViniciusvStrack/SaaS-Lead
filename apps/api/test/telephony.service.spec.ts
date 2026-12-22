@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { InMemoryCallRepository, TelephonyService } from "../src/modules/telephony/telephony.service.js";
 const call = (organizationId = "org-a", occurredAt = new Date("2026-12-21T10:00:00Z")) => ({ organizationId, phoneNumber: "+5511999999999", direction: "INBOUND" as const, status: "ANSWERED" as const, occurredAt });
 describe("TelephonyService", () => {
+  it("rejects calls without a phone number or valid direction", async () => { const service = new TelephonyService({ sendMessage: vi.fn() }, new InMemoryCallRepository()); await expect(service.createCallRecord({ ...call(), phoneNumber: "" })).rejects.toThrow("phoneNumber is required"); await expect(service.createCallRecord({ ...call(), direction: "UNKNOWN" as never })).rejects.toThrow("direction must be INBOUND or OUTBOUND"); });
   it("sends a message through the provider and records calls by tenant", async () => {
     const provider = { sendMessage: vi.fn().mockResolvedValue({ messageId: "msg-1", status: "SENT" as const }) }; const repository = new InMemoryCallRepository(); const service = new TelephonyService(provider, repository);
     await expect(service.sendMessage({ phoneNumberId: "phone-1", to: "+5511", content: "Olá", idempotencyKey: "key-1" })).resolves.toEqual({ messageId: "msg-1", status: "SENT" });

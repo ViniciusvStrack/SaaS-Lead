@@ -10,7 +10,7 @@ export interface CallRepository { create(input: CallRecordInput): Promise<CallRe
 export class TelephonyService {
   constructor(private readonly provider: TelephonyProvider, private readonly calls: CallRepository) {}
   sendMessage(input: SendMessageInput) { return this.provider.sendMessage(input); }
-  createCallRecord(input: CallRecordInput) { return this.calls.create(input); }
+  async createCallRecord(input: CallRecordInput) { if (!input.phoneNumber.trim()) throw new Error("phoneNumber is required"); if (!input.organizationId.trim()) throw new Error("organizationId is required"); if (!["INBOUND", "OUTBOUND"].includes(input.direction)) throw new Error("direction must be INBOUND or OUTBOUND"); return this.calls.create(input); }
   getCallRecords(organizationId: string) { return this.calls.list(organizationId); }
   async command(organizationId: string, id: string, command: CallCommandInput): Promise<CallCommandResult> {
     const current = await this.calls.find(organizationId, id); if (!current) throw new NotFoundException("Call not found");
