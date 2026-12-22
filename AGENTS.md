@@ -36,11 +36,13 @@ Leia este arquivo **e** o quadro de coordenação antes de qualquer alteração.
 
 ## Git
 
-- **NUNCA** faça merge — nem em `main`, nem entre branches.
-- **NUNCA** faça `git push` para branch compartilhada.
+- **NUNCA** faça merge automaticamente — nem em `main`, nem entre branches. Merge continua sendo decisão humana.
+- Agentes podem fazer `git push` para sua própria branch de trabalho após revisar o diff e executar as validações da tarefa.
+- **NUNCA** faça `git push --force`, `--force-with-lease` ou push direto para `main`/`master`.
+- Push para branch compartilhada só é permitido com autorização explícita do usuário nesta conversa e após confirmar que não há trabalho não commitado de outra IA.
 - Commits pequenos, apenas com arquivos da sua tarefa.
 - Ao terminar, deixe a branch pronta para revisão humana e marque `em review`.
-- Revisão e merge são responsabilidade humana.
+- Revisão e merge continuam sendo responsabilidade humana, salvo autorização explícita do usuário para o push da branch em revisão.
 
 ## Ao terminar
 
