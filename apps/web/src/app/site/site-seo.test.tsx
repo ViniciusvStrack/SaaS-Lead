@@ -4,7 +4,7 @@ import { metadata } from "./page.js";
 
 describe("site SEO metadata", () => {
   it("defines searchable title and description", () => {
-    expect(metadata.title).toContain("SaaS Lead");
+    expect(metadata.title).toContain("Sinalo");
     expect(metadata.description).toContain("conversas do WhatsApp");
   });
 

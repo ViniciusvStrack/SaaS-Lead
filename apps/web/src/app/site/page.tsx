@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import "./site.css";
+import { SinaloMark } from "./sinalo-mark.js";
 
 export const metadata: Metadata = {
-  title: "SaaS Lead | O contexto certo para vender melhor",
+  title: "Sinalo | O contexto certo para vender melhor",
   description:
     "Transforme conversas do WhatsApp em prioridades claras, follow-ups e oportunidades para seu time comercial.",
   openGraph: {
-    title: "SaaS Lead | O contexto certo para vender melhor",
+    title: "Sinalo | O contexto certo para vender melhor",
     description:
       "Organize suas conversas, encontre oportunidades e aja no momento certo.",
     type: "website",
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "SaaS Lead | O contexto certo para vender melhor",
+    title: "Sinalo | Inteligência comercial operacional",
     description:
       "Menos conversa perdida. Mais negócio fechado para seu time comercial.",
   },
@@ -34,7 +35,7 @@ const plans = [
 ];
 
 const faqs = [
-  ["Preciso trocar meu WhatsApp?", "Não. O SaaS Lead se conecta ao fluxo que sua equipe já usa e organiza a inteligência por trás das conversas."],
+  ["Preciso trocar meu WhatsApp?", "Não. O Sinalo se conecta ao fluxo que sua equipe já usa e organiza a inteligência por trás das conversas."],
   ["Em quanto tempo começo a ver valor?", "Depois do onboarding, você já encontra as prioridades e oportunidades mais importantes no primeiro painel."],
   ["Posso cancelar quando quiser?", "Sim. Os planos são mensais e você pode cancelar sem multa diretamente pela área de cobrança."],
 ];
@@ -44,7 +45,7 @@ export default function SitePage() {
     <main className="site-page">
       <a className="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
       <nav className="site-nav" aria-label="Navegação principal">
-        <Link className="brand" href="/site" aria-label="SaaS Lead, início"><span className="brand-mark">SL</span><span>SaaS Lead</span></Link>
+        <Link className="brand" href="/site" aria-label="Sinalo, início"><SinaloMark /><span>Sinalo</span></Link>
         <div className="nav-links"><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#faq">FAQ</a></div>
         <div className="nav-actions"><Link className="login-link" href="/login">Entrar</Link><Link className="button button-small" href="/login?next=%2Fonboarding">Começar agora <span aria-hidden="true">↗</span></Link></div>
       </nav>
@@ -52,15 +53,15 @@ export default function SitePage() {
       <div id="conteudo"><section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow"><span className="pulse" aria-hidden="true" /> Inteligência comercial que trabalha junto</p>
-          <h1 id="hero-title">Menos conversa perdida. <em>Mais negócio fechado.</em></h1>
-          <p className="hero-lede">O SaaS Lead transforma suas conversas em decisões claras para o time comercial agir no momento certo.</p>
-        <div className="hero-actions"><Link className="button button-primary" href="/login?next=%2Fonboarding" aria-label="Começar gratuitamente no SaaS Lead">Começar gratuitamente <span aria-hidden="true">↗</span></Link><Link className="text-link" href="/login">Já tenho uma conta <span aria-hidden="true">→</span></Link></div>
-          <p className="fine-print">Sem cartão de crédito · configuração em poucos minutos</p>
+          <h1 id="hero-title">Toda conversa deixa um <em>sinal.</em></h1>
+          <p className="hero-lede">O Sinalo transforma conversas comerciais em prioridades claras, próximos passos e oportunidades que seu time consegue agir antes que esfriem.</p>
+        <div className="hero-actions"><Link className="button button-primary" href="/login?next=%2Fonboarding" aria-label="Começar gratuitamente no Sinalo">Começar gratuitamente <span aria-hidden="true">↗</span></Link><Link className="text-link" href="/login">Já tenho uma conta <span aria-hidden="true">→</span></Link></div>
+          <p className="fine-print">Sem cartão de crédito · primeiros sinais em poucos minutos</p>
         </div>
-        <div className="hero-visual" role="img" aria-label="Prévia ilustrativa do painel SaaS Lead com oportunidades prioritárias">
+        <div className="hero-visual" role="img" aria-label="Prévia ilustrativa do painel Sinalo com oportunidades prioritárias">
           <div className="visual-top"><span className="window-dots"><i /><i /><i /></span><span>VISÃO GERAL <b>● AO VIVO</b></span></div>
           <div className="visual-heading"><div><small>Bom dia, time.</small><h2>Onde agir agora</h2></div><span className="date">Hoje, 24 nov</span></div>
-          <div className="signal-card"><div className="signal-icon">↗</div><div><small>PRIORIDADE ALTA</small><strong>8 oportunidades prontas para avançar</strong><p>+32% de intenção detectada esta semana</p></div><span className="card-arrow">→</span></div>
+          <div className="signal-card"><div className="signal-icon">↗</div><div><small>SINAL DETECTADO</small><strong>8 oportunidades prontas para avançar</strong><p>+32% de intenção detectada esta semana</p></div><span className="card-arrow">→</span></div>
           <div className="mini-grid"><div><small>CONVERSAS ANALISADAS</small><strong>1.284</strong><span className="positive">+18,4%</span></div><div><small>EM RISCO</small><strong>12</strong><span className="risk">requer atenção</span></div></div>
           <div className="activity-line"><span className="avatar">MC</span><span>Marina sinalizou uma nova oportunidade</span><time>agora</time></div>
         </div>
@@ -77,7 +78,7 @@ export default function SitePage() {
       <section className="faq section" id="faq"><div className="faq-title"><p className="eyebrow">Perguntas frequentes</p><h2>Ficou alguma dúvida?</h2><p>Se não encontrou o que procura, fale com nosso time.</p><a className="text-link" href="mailto:oi@saaslead.com.br">Falar com a gente <span aria-hidden="true">→</span></a></div><div className="faq-list">{faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></section>
 
       <section className="final-cta"><div><p className="eyebrow">O próximo cliente está na sua operação</p><h2>Comece a enxergar<br /><em>as oportunidades.</em></h2></div><Link className="button button-light" href="/login?next=%2Fonboarding">Começar gratuitamente <span aria-hidden="true">↗</span></Link></section>
-      <footer className="site-footer"><Link className="brand" href="/site"><span className="brand-mark">SL</span><span>SaaS Lead</span></Link><p>Inteligência comercial para quem faz acontecer.</p><div><a href="#como-funciona">Produto</a><a href="#planos">Planos</a><a href="mailto:oi@saaslead.com.br">Contato</a></div><small>© 2026 SaaS Lead. Feito para vender melhor.</small></footer></div>
+      <footer className="site-footer"><Link className="brand" href="/site"><SinaloMark /><span>Sinalo</span></Link><p>Sinais claros para decisões comerciais melhores.</p><div><a href="#como-funciona">Produto</a><a href="#planos">Planos</a><a href="mailto:oi@sinalo.com.br">Contato</a></div><small>© 2026 Sinalo. Feito para vender melhor.</small></footer></div>
     </main>
   );
 }
