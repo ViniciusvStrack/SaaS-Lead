@@ -15,7 +15,7 @@ describe("commercial landing page", () => {
     expect(html).toContain("Vitracy");
     expect(html).toContain('href="/login?next=%2Fonboarding"');
     expect(html).toContain('href="/login"');
-    expect(html).toContain("Começar gratuitamente");
+    expect(html).toContain("Explorar demonstração");
   });
 
   it("renders all commercial plans and their purchase actions", () => {
@@ -28,7 +28,7 @@ describe("commercial landing page", () => {
     expect(html).toContain("R$ 897");
     expect(html).toContain("R$ 1.797");
     expect(html).toContain("R$ 3.497");
-    expect(html).toContain("MAIS ESCOLHIDO");
+    expect(html).toContain("PARA EQUIPES");
     expect((html.match(/Escolher plano/g) ?? []).length).toBe(4);
     expect(html).toContain('href="/onboarding?plan=essential"');
     expect(html).toContain('href="/onboarding?plan=professional"');

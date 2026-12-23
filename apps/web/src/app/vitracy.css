@@ -56,3 +56,12 @@ body { --ink:#142321; --blue:#176a5d; --muted:#526761; --line:#dfe7e1; backgroun
  .site-page .hero h1 { font-size:clamp(38px,10vw,52px) }
 }
 @media(max-width:480px) { .site-page .nav-actions .button-small { display:none } }
+.site-page .fine-print { color:#526761 }
+.vt-work .setup-content :is(input,select,fieldset,textarea,label,.form-grid) { min-width:0; max-width:100% }
+.vt-work .setup-content :is(footer,.hours-row) { flex-wrap:wrap; gap:12px }
+@media (max-width:760px) {
+ .vt-work .setup-content .form-grid { grid-template-columns:minmax(0,1fr) }
+ .vt-work .form-grid>* { grid-column:1!important; min-width:0 }
+ .site-page .hero { padding-top:24px }
+ .site-page .hero-copy { padding-top:12px }
+}
