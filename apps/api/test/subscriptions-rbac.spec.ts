@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { AuthorizationService } from "../src/modules/auth/authorization.service.js";
-import { SessionService, type SessionRecord } from "../src/modules/auth/session.service.js";
+import type { SessionService, SessionRecord } from "../src/modules/auth/session.service.js";
 import { SubscriptionsController } from "../src/modules/subscriptions/subscriptions.controller.js";
 
 const organizationId = "org-a";

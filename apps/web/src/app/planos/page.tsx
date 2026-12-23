@@ -15,7 +15,7 @@ export default function Pricing() {
       <article key={plan.code}>
         <h2>{plan.displayName}</h2>
         <strong>R$ {plan.priceBrl.toLocaleString("pt-BR")}</strong> / mês
-        <ul><li>Até {plan.entitlements["users.seat"]} usuários</li>
+        <ul>
           {plan.features.map(item => <li key={item}>{item}</li>)}</ul>
         <Link href={`/onboarding?plan=${plan.code}`}>Escolher {plan.displayName} →</Link>
       </article>)}</div>
