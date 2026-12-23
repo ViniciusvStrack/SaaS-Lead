@@ -12,7 +12,7 @@ describe("commercial landing page", () => {
 
     expect(html).toContain('aria-labelledby="hero-title"');
     expect(html).toContain("Toda conversa deixa um");
-    expect(html).toContain("Sinalo");
+    expect(html).toContain("Vitracy");
     expect(html).toContain('href="/login?next=%2Fonboarding"');
     expect(html).toContain('href="/login"');
     expect(html).toContain("Começar gratuitamente");
@@ -41,7 +41,7 @@ describe("commercial landing page", () => {
 
     expect(html).toContain('id="como-funciona"');
     expect(html).toContain("Conecte suas conversas");
-    expect(html).toContain("Deixe o Lead analisar");
+    expect(html).toContain("Deixe o Vitracy analisar");
     expect(html).toContain("Aja com confiança");
     expect(html).toContain('id="faq"');
     expect((html.match(/<details>/g) ?? []).length).toBe(3);

@@ -27,7 +27,7 @@ export class MercadoPagoProvider implements BillingProvider {
     const response = await this.fetcher(`${this.options.apiUrl.replace(/\/$/, "")}/preapproval`, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.options.accessToken}`, "Content-Type": "application/json", "X-Idempotency-Key": input.idempotencyKey },
-      body: JSON.stringify({ preapproval_plan_id: planId, payer_email: input.payerEmail, reason: `SaaS Lead - ${input.planCode}`, external_reference: input.organizationId, back_url: this.options.backUrl }),
+      body: JSON.stringify({ preapproval_plan_id: planId, payer_email: input.payerEmail, reason: `Vitracy - ${input.planCode}`, external_reference: input.organizationId, back_url: this.options.backUrl }),
     });
     if (!response.ok) throw new Error(`Mercado Pago subscription creation failed (${response.status})`);
     const payload = (await response.json()) as MercadoPagoSubscription;

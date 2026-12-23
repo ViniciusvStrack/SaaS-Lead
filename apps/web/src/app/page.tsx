@@ -16,7 +16,7 @@ const Icon = ({ children }: { children: string }) => <span className="icon" aria
 export default function HomePage() {
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><b>S</b><span>SaaS Lead</span></div>
+      <div className="brand"><b>S</b><span>Vitracy</span></div>
       <nav aria-label="Navegação principal">
         <Link className="nav-item active" href="/" aria-current="page"><Icon>⌘</Icon>Visão geral</Link>
         <Link className="nav-item" href="#conversas"><Icon>◌</Icon>Conversas<em aria-label="8 conversas novas">8</em></Link>

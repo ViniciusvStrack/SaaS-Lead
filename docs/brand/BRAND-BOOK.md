@@ -1,4 +1,13 @@
-# SaaS Lead — Brand book v1
+# Vitracy — Brand book v2
+
+[Apresentação conceitual](assets/vitracy.png) com dados ilustrativos. O ícone de referência fica em apps/web/src/app/icon.svg.
+
+Configure VITRACY_CONTACT_EMAIL no ambiente de build da web com uma caixa verificada para exibir os links de contato.
+Há uso público do nome em https://vitracy.itch.io/. A exclusividade da marca não foi verificada no INPI.
+
+Prompt da apresentação (imagegen integrado)
+
+Landscape luxury Brazilian sales software launch brand board. Swiss editorial four balanced quadrants with dark forest near black, electric lime and warm ivory. Top left oversized wordmark "Vitracy" with a simple lime V with amber dot at upper right. Top right realistic laptop showing minimal Portuguese dashboard "Prioridades" and "Retomar proposta". Bottom left smartphone "Vitracy" "Resumo do dia" on pale background. Bottom right bold typographic social ad "Quem precisa de retorno hoje?" with tiny Vitracy signature. Clean art direction, no additional headlines or logos.
 
 ## Estratégia
 
@@ -6,7 +15,7 @@
 
 **Promessa:** transformar conversas dispersas em prioridade, contexto e próxima ação.
 
-**Posicionamento:** para empresas brasileiras que vendem por WhatsApp e precisam de mais previsibilidade sem contratar outro gerente, o SaaS Lead é o copiloto comercial que encontra sinais, organiza oportunidades e mantém o time em movimento — com rastreabilidade e controle humano.
+**Posicionamento:** para empresas brasileiras que vendem por WhatsApp e precisam de mais previsibilidade sem contratar outro gerente, o Vitracy é o copiloto comercial que encontra sinais, organiza oportunidades e mantém o time em movimento — com rastreabilidade e controle humano.
 
 **Inimigo da categoria:** conversa perdida, planilha esquecida e decisão baseada em sensação.
 
@@ -14,7 +23,7 @@
 
 ## Personalidade
 
-O SaaS Lead entra na sala como um diretor de operações jovem: calmo, direto, criterioso e útil. Ele não promete mágica, não usa jargão para parecer inteligente e não toma decisões irreversíveis sem autorização.
+O Vitracy entra na sala como um diretor de operações jovem: calmo, direto, criterioso e útil. Ele não promete mágica, não usa jargão para parecer inteligente e não toma decisões irreversíveis sem autorização.
 
 **Arquétipo:** estrategista + operador.
 
@@ -56,7 +65,7 @@ O SaaS Lead entra na sala como um diretor de operações jovem: calmo, direto, c
 
 **Tipografia:** Space Grotesk para títulos e números; Manrope para interface; DM Mono para labels de sistema, status e métricas.
 
-**Marca gráfica:** monograma `SL` em bloco escuro com acento lime. O bloco representa estrutura; o acento representa o próximo sinal detectado.
+**Marca gráfica:** V verde-lima sobre fundo escuro com ponto âmbar no topo direito. O ponto representa uma oportunidade identificada.
 
 **Motion:** transições curtas e funcionais. Nunca usar movimento para esconder carregamento ou substituir feedback de erro.
 
@@ -69,7 +78,7 @@ O SaaS Lead entra na sala como um diretor de operações jovem: calmo, direto, c
 
 ## Referências de categoria
 
-Esta direção foi calibrada contra páginas públicas de Nectar, Agendor, Getdemo e SalesBase. A oportunidade de diferenciação do SaaS Lead é comunicar **prioridade operacional e confiança** em vez de apenas listar canais ou agentes.
+Esta direção foi calibrada contra páginas públicas de Nectar, Agendor, Getdemo e SalesBase. A oportunidade de diferenciação do Vitracy é comunicar **prioridade operacional e confiança** em vez de apenas listar canais ou agentes.
 
 - [Nectar — plataforma comercial com IA](https://nectarcrm.com.br/en/what-is-nectar)
 - [Agendor — Ava e vendas por WhatsApp](https://www.agendor.com.br/solucoes)
