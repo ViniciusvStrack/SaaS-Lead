@@ -374,6 +374,10 @@ model BillingEvent {
 }
 
 model Opportunity {
+  followUpAt         DateTime?
+  followUpAssigneeId String?  @db.Uuid
+  followUpNote       String?
+  followUpVersion    Int      @default(0)
   id               String             @id @default(uuid()) @db.Uuid
   organizationId   String             @db.Uuid
   conversationId   String             @db.Uuid
@@ -395,6 +399,7 @@ model Opportunity {
   @@unique([organizationId, deduplicationKey])
   @@unique([id, organizationId])
   @@index([organizationId, status, priority, detectedAt])
+  @@index([organizationId, status, followUpAt])
   @@index([organizationId, conversationId])
 }
 
