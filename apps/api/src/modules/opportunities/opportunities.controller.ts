@@ -1,8 +1,10 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Post, Headers, Inject, NotFoundException, Param, ParseUUIDPipe, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Query, Get, HttpCode, Post, Headers, Inject, NotFoundException, Param, ParseUUIDPipe, UnauthorizedException } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
 import { AuthorizationService } from "../auth/authorization.service.js";
 import { SessionService } from "../auth/session.service.js";
 import { PrismaOpportunityRead } from "./prisma-opportunity.read.js";
+
+import { clearReturn, parseReturn, uuid } from "./return-input.js";
 
 @Controller("opportunities")
 export class OpportunitiesController {
@@ -27,6 +29,90 @@ export class OpportunitiesController {
   @Get()
   async list(@Headers("cookie") cookie?: string) {
     return this.opportunities.list((await this.context(cookie)).organizationId);
+  }
+
+  @Get("returns")
+  async returns(@Query("opportunityId") opportunityId?: string, @Headers("cookie") cookie?: string) {
+    const context = await this.context(cookie);
+    this.authorization.require("conversation.read", context);
+    const { organizationId, userId: viewerId, role } = context;
+    const canDelegate = role === "OWNER" || role === "ADMIN";
+    const id = opportunityId === undefined ? undefined : uuid(opportunityId);
+    const rows = await this.database.opportunity.findMany({
+      where: { organizationId, status: "OPEN", ...(id ? { id } : { followUpAt: { not: null } }) },
+      select: {
+        id: true, followUpVersion: true, followUpAt: true, followUpAssigneeId: true, followUpNote: true,
+        conversation: { select: { contact: { select: { displayName: true, externalContactId: true } } } },
+      },
+      orderBy: [{ followUpAt: "asc" }, { id: "asc" }],
+    });
+    if (id && !rows.length) throw new NotFoundException("Open opportunity not found");
+    const members = await this.database.organizationMember.findMany({
+      where: { organizationId, status: "ACTIVE", user: { status: "ACTIVE" }, ...(canDelegate ? {} : { userId: viewerId }) },
+      select: { userId: true, user: { select: { name: true } } },
+    });
+    return {
+      viewerId, canDelegate,
+      ...(id ? { version: rows[0]!.followUpVersion } : {}),
+      members: members.map(({ userId, user }) => ({ userId, name: user.name })),
+      items: rows.flatMap((row) => {
+        const { followUpAt, followUpAssigneeId, followUpNote } = row;
+        if (!followUpAt || !followUpAssigneeId || !followUpNote) return [];
+        const { contact } = row.conversation;
+        return [{
+          id: row.id, contactName: contact.displayName ?? contact.externalContactId,
+          assigneeId: followUpAssigneeId, dueAt: followUpAt.toISOString(),
+          note: followUpNote, version: row.followUpVersion,
+        }];
+      }),
+    };
+  }
+
+  @Post(":id/return")
+  @HttpCode(200)
+  async saveReturn(@Param("id", new ParseUUIDPipe()) id: string, @Body() body: unknown, @Headers("cookie") cookie?: string) {
+    const context = await this.context(cookie);
+    this.authorization.require("message.approve", context);
+    const { organizationId, userId, role } = context;
+    const { expectedVersion, schedule } = parseReturn(body);
+    return this.database.$transaction(async (tx) => {
+      const where = { organizationId, id };
+      const current = await tx.opportunity.findFirst({
+        where, select: { status: true, followUpVersion: true, followUpAt: true, followUpAssigneeId: true },
+      });
+      if (!current) throw new NotFoundException("Opportunity not found");
+      if (current.status !== "OPEN" || current.followUpVersion !== expectedVersion || (!schedule && !current.followUpAt)) {
+        throw new ConflictException("Return unavailable or changed");
+      }
+      if (role !== "OWNER" && role !== "ADMIN" &&
+          ((schedule && schedule.assigneeId !== userId) ||
+           (current.followUpAssigneeId && current.followUpAssigneeId !== userId))) {
+        throw new ForbiddenException("Cannot manage another member's return");
+      }
+      if (schedule) {
+        const member = await tx.organizationMember.findFirst({
+          where: { organizationId, userId: schedule.assigneeId, status: "ACTIVE", user: { status: "ACTIVE" } },
+          select: { userId: true },
+        });
+        if (!member) throw new BadRequestException("Invalid assignee");
+      }
+      const changed = await tx.opportunity.updateMany({
+        where: { ...where, status: "OPEN", followUpVersion: expectedVersion },
+        data: schedule ? {
+          followUpAt: schedule.dueAt, followUpNote: schedule.note, followUpAssigneeId: schedule.assigneeId,
+          followUpVersion: { increment: 1 },
+        } : clearReturn,
+      });
+      if (!changed.count) throw new ConflictException("Return changed");
+      const version = expectedVersion + 1;
+      await tx.opportunityEvent.create({
+        data: {
+          organizationId, opportunityId: id, type: schedule ? "RETURN_SCHEDULED" : "RETURN_COMPLETED",
+          metadata: { actorUserId: userId, version, assigneeId: schedule ? schedule.assigneeId : current.followUpAssigneeId },
+        },
+      });
+      return { id, version };
+    });
   }
 
   @Get(":id")
@@ -55,7 +141,7 @@ export class OpportunitiesController {
       const where = { id, organizationId };
       const changed = await tx.opportunity.updateMany({
         where: { ...where, status: expectedStatus },
-        data: { status },
+        data: { status, ...clearReturn },
       });
       if (!changed.count) {
         const existing = await tx.opportunity.findFirst({ where, select: { id: true } });
