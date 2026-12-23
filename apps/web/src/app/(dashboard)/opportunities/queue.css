@@ -1,0 +1,19 @@
+.sales {margin-top:24px;color:#183c37;overflow-wrap:anywhere}
+.sales-summary,.sales-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.sales-summary article,.sales-row {padding:20px;background:#fff;border:1px solid #d8e4df;border-radius:16px;font-size:14px}
+.sales-summary article:first-child {background:#123f39;color:white}
+.sales-summary strong {display:block;font-size:clamp(22px,2.1vw,32px);margin:10px 0;font-variant-numeric:tabular-nums}
+.sales-actions {display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.sales button,.sales-actions button,.sales input,.sales select,.sales-draft textarea {background:white;color:#123f39;border:1px solid #b0c6bf;padding:12px;border-radius:11px;font:inherit;cursor:pointer;min-height:44px}
+.sales button[aria-pressed=true],.sales-actions button.primary {background:#123f39;color:white}
+.sales-actions button:disabled {opacity:.6;cursor:wait}
+.sales-filters label {font-size:14px;font-weight:600;min-width:0}
+.sales input,.sales select,.sales-draft textarea {display:block;width:100%;margin-top:6px;font-weight:400;min-width:0}
+.sales-draft textarea {cursor:text;resize:vertical;line-height:1.5}
+.sales a {font-weight:650;color:#086152;text-underline-offset:3px}
+.sales p a {margin-left:12px}
+.sales-row {display:grid;grid-template-columns:1.2fr 2fr 1fr .65fr;gap:14px;margin:7px 0;align-items:center}
+.sales-heading {background:none;border:0;padding-block:6px}
+.sales-row small {display:block;font-size:13px;color:#48635e;margin-top:5px}
+.sales-row [data-priority=URGENT]{color:#ae271e;font-weight:bold}
+@media(max-width:760px){.sales-summary,.sales-filters,.sales-row{grid-template-columns:1fr}.sales-heading{display:none}.sales-summary strong{margin:4px 0}.sales p a{display:block;margin:10px 0}.sales-row{gap:10px}.sales-row [data-priority]::before{content:"Prioridade · "}.sales-row strong::before{content:"Valor · "}}

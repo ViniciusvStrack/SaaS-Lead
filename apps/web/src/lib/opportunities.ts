@@ -6,6 +6,8 @@ export interface OpportunityItem {
   status: string;
   knownValue: string | null;
   evidence: string[];
+  detectedAt?: string;
+  suggestion?: {content: string; status: string} | null;
   ruleVersion: string;
 }
 
@@ -18,7 +20,7 @@ export type OpportunityResult =
   | { status: "unauthenticated" | "unavailable" | "not-found" };
 
 function requestOptions(token: string): RequestInit {
-  return { headers: { Cookie: `saas_lead_session=${encodeURIComponent(token)}` }, cache: "no-store" };
+  return { headers: { Cookie: `saas_lead_session=${encodeURIComponent(token)}` }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) };
 }
 
 export async function loadOpportunities(token: string | undefined, baseUrl: string | undefined, fetcher: typeof fetch = fetch): Promise<OpportunitiesResult> {
