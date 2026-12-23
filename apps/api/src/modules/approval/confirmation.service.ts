@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import { NotFoundException } from "@nestjs/common";
 
 export type ApprovalAction = "DELETE" | "APPROVE_HIGH_VALUE" | "DELETE_OPPORTUNITY" | "DELETE_CONVERSATION";
 export interface ApprovalRequest { id: string; organizationId: string; actorId: string; actionType: ApprovalAction; targetId: string; targetType: string; status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED"; metadata?: Record<string, unknown>; createdAt: Date; expiresAt: Date; confirmedAt?: Date; confirmedBy?: string; }

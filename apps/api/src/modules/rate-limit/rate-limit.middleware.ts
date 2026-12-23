@@ -1,4 +1,4 @@
-import { RateLimitService, type RateLimitPolicyName } from "./rate-limit.service.js";
+import { type RateLimitService, type RateLimitPolicyName } from "./rate-limit.service.js";
 type Request = { path: string; ip?: string; headers: { cookie?: string }; user?: { organizationId?: string; id?: string; userId?: string } };
 type Response = { setHeader(name: string, value: string): void; status(code: number): Response; json(body: unknown): void };
 type NextFunction = () => void;

@@ -11,7 +11,8 @@ describe("commercial landing page", () => {
     const html = renderSite();
 
     expect(html).toContain('aria-labelledby="hero-title"');
-    expect(html).toContain("Menos conversa perdida");
+    expect(html).toContain("Toda conversa deixa um");
+    expect(html).toContain("Sinalo");
     expect(html).toContain('href="/login?next=%2Fonboarding"');
     expect(html).toContain('href="/login"');
     expect(html).toContain("Começar gratuitamente");

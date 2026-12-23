@@ -1,6 +1,6 @@
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
 import { JarvisModule } from "../src/modules/jarvis/jarvis.module.js";
 import { SessionService, InMemorySessionStore } from "../src/modules/auth/session.service.js";
 import { TasksService } from "../src/modules/tasks/tasks.service.js";
