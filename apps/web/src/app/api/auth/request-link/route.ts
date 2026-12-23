@@ -1,3 +1,4 @@
+import { destination, nextCookie } from "../destination";
 import { NextResponse } from "next/server";
 import { requestLoginLink } from "../../../../lib/auth-api";
 
@@ -7,12 +8,18 @@ export async function POST(request: Request) {
   if (typeof email !== "string") return NextResponse.redirect(new URL("/login?error=email", request.url), 303);
   try {
     const result = await requestLoginLink(email);
+    const next = destination(form.get("next"));
+    const redirect = (url: URL) => {
+      const response = NextResponse.redirect(url, 303);
+      response.cookies.set(nextCookie, next, { path: "/api/auth/verify", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 900 });
+      return response;
+    };
     if (result.verificationToken) {
       const verifyUrl = new URL("/api/auth/verify", request.url);
       verifyUrl.searchParams.set("token", result.verificationToken);
-      return NextResponse.redirect(verifyUrl, 303);
+      return redirect(verifyUrl);
     }
-    return NextResponse.redirect(new URL("/login?sent=1", request.url), 303);
+    return redirect(new URL("/login?sent=1", request.url));
   } catch {
     return NextResponse.redirect(new URL("/login?error=service", request.url), 303);
   }
