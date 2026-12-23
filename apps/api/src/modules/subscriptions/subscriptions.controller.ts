@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Query, UnauthorizedException } from "@nestjs/common";
+import { findCommercialPlan } from "@saas-lead/contracts";
+import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Inject, Post, Query, UnauthorizedException } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
 import { SessionService } from "../auth/session.service.js";
 import { AuthorizationService } from "../auth/authorization.service.js";
@@ -56,6 +57,7 @@ export class SubscriptionsController {
     this.authorization.require("billing.manage", session);
     const organizationId = session.organizationId;
     if (!body.planCode || !body.payerEmail) throw new UnauthorizedException("planCode and payerEmail are required");
+    if (!findCommercialPlan(body.planCode)) throw new BadRequestException("Plano indisponível para novas assinaturas");
     const idempotencyKey = body.idempotencyKey ?? idempotencyKeyForSubscription(organizationId, body.planCode);
     const existing = await this.store.findByIdempotency(organizationId, idempotencyKey);
     if (existing) return { id: existing.id, status: existing.status, externalSubscriptionId: existing.externalSubscriptionId };

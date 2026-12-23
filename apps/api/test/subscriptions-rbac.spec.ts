@@ -18,13 +18,19 @@ function setup(role: SessionRecord["role"]) {
 describe("SubscriptionsController billing authorization", () => {
   it("allows OWNER to create a subscription", async () => {
     const { controller, provider } = setup("OWNER");
-    await expect(controller.create("saas_lead_session=token", { planCode: "professional", payerEmail: "owner@example.com" })).resolves.toMatchObject({ id: "sub-1" });
+    await expect(controller.create("saas_lead_session=token", { planCode: "professional_v2", payerEmail: "owner@example.com" })).resolves.toMatchObject({ id: "sub-1" });
     expect(provider.createSubscription).toHaveBeenCalledWith(expect.objectContaining({ organizationId }));
+  });
+
+  it.each(["jarvis", "professional", "enterprise"])("blocks %s before checkout", async planCode => {
+    const { controller, provider } = setup("OWNER");
+    await expect(controller.create("saas_lead_session=token", { planCode, payerEmail: "owner@example.com" })).rejects.toThrow("Plano indisponível");
+    expect(provider.createSubscription).not.toHaveBeenCalled();
   });
 
   it.each(["ADMIN", "AGENT"] as const)("rejects %s without billing.manage", async (role) => {
     const { controller, provider } = setup(role);
-    await expect(controller.create("saas_lead_session=token", { planCode: "professional", payerEmail: "user@example.com" })).rejects.toThrow("Insufficient permissions");
+    await expect(controller.create("saas_lead_session=token", { planCode: "professional_v2", payerEmail: "user@example.com" })).rejects.toThrow("Insufficient permissions");
     expect(provider.createSubscription).not.toHaveBeenCalled();
   });
 
