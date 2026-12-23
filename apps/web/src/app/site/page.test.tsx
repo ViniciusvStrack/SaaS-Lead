@@ -22,18 +22,18 @@ describe("commercial landing page", () => {
     const html = renderSite();
 
     expect(html).toContain("Essencial");
-    expect(html).toContain("Crescimento");
-    expect(html).toContain("Escala");
+    expect(html).toContain("Profissional");
+    expect(html).toContain("Business");
     expect(html).toContain("R$ 397");
-    expect(html).toContain("R$ 897");
-    expect(html).toContain("R$ 1.797");
-    expect(html).toContain("R$ 3.497");
+    expect(html).toContain("R$ 197");
+    expect(html).toContain("R$ 797");
+    for (const limit of ["500", "1.500", "4.000"]) expect(html).toContain(limit + " conversas");
     expect(html).toContain("PARA EQUIPES");
-    expect((html.match(/Escolher plano/g) ?? []).length).toBe(4);
-    expect(html).toContain('href="/onboarding?plan=essential"');
-    expect(html).toContain('href="/onboarding?plan=professional"');
-    expect(html).toContain('href="/onboarding?plan=performance"');
-    expect(html).toContain('href="/onboarding?plan=jarvis"');
+    expect((html.match(/Escolher plano/g) ?? []).length).toBe(3);
+    expect(html).toContain('href="/onboarding?plan=essential_v2"');
+    expect(html).toContain('href="/onboarding?plan=professional_v2"');
+    expect(html).toContain('href="/onboarding?plan=business_v2"');
+    expect(html).not.toContain('href="/onboarding?plan=jarvis"');
   });
 
   it("renders accessible FAQ details and core product content", () => {

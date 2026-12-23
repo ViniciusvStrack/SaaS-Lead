@@ -1,8 +1,12 @@
 "use client";
+import { founders, jarvis, pilot } from "../offer";
 import Link from "next/link";
 import { useState } from "react";
 
 const topics = [
+  ["Início", "Como funciona o piloto assistido?", pilot, "/demo", "Explorar demonstração"],
+  ["Início", "Quais são as condições para empresas fundadoras?", founders, "/planos", "Ver planos"],
+  ["Voz", "Posso contratar o Jarvis?", jarvis, "/planos", "Ver planos"],
   ["Acesso", "Não recebi o link de login. E agora?", "Confira o endereço profissional e a pasta de spam. Se o link expirou, peça outro e use a mensagem mais recente. Nunca compartilhe o link.", "/login", "Pedir novo link"],
   ["Início", "Como configurar minha empresa?", "Preencha os dados da operação e revise as informações usadas nas sugestões comerciais.", "/onboarding", "Abrir configuração"],
   ["WhatsApp", "Onde conecto meu número?", "Abra as configurações de WhatsApp com uma conta autorizada. Confira o número e o estado da conexão.", "/settings/whatsapp", "Ver conexões"],
