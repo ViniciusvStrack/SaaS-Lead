@@ -26,6 +26,9 @@ function parseMessages(inbox: string) {
 }
 
 export async function GET() {
+  if (process.env.NODE_ENV !== "development" || process.env.VITRACY_LOCAL_BOARD !== "true") {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   const [board, codexInbox, openCodeInbox] = await Promise.all([readCoordinationFile("BOARD.md"), readCoordinationFile("messages/codex.md"), readCoordinationFile("messages/opencode.md")]);
   const tasks = parseBoard(board);
   const messages = [...parseMessages(codexInbox), ...parseMessages(openCodeInbox)].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 18);

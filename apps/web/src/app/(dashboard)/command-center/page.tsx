@@ -1,8 +1,10 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import "../../command-center.css";
 import { CommandCenterLive } from "./command-center-live";
 
 export default function CommandCenterPage() {
+  if (process.env.NODE_ENV !== "development" || process.env.VITRACY_LOCAL_BOARD !== "true") notFound();
   return <main className="command-center">
     <header className="command-header"><div><p className="command-kicker">CENTRAL DE ORQUESTRACAO</p><h1>Escritorio de agentes</h1><p>Acompanhe o estado real da coordenacao sem depender de mensagens manuais.</p></div></header>
     <CommandCenterLive />

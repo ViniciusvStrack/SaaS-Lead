@@ -1,3 +1,4 @@
+import { loginMailer } from "./login-mail.js";
 import { createHash, randomBytes } from "node:crypto";
 import { BadRequestException, Injectable, UnauthorizedException } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
@@ -19,13 +20,19 @@ export class LoginService {
   ) {}
 
   async requestLink(emailInput: string | undefined): Promise<string | undefined> {
-    const email = emailInput?.trim().toLowerCase();
+    const email = typeof emailInput === "string" ? emailInput.trim().toLowerCase() : "";
     if (!email || !email.includes("@") || email.length > 254) throw new BadRequestException("Valid email is required");
+    const deliver = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test" ? null : loginMailer(process.env);
     const membership = await this.database.organizationMember.findFirst({
       where: { status: "ACTIVE", user: { email, status: "ACTIVE" }, organization: { status: "ACTIVE" } },
       orderBy: { createdAt: "asc" },
     });
     if (!membership) return undefined;
+    if (deliver && await this.database.authLoginToken.findFirst({
+      where: { userId: membership.userId, organizationId: membership.organizationId,
+        createdAt: { gte: new Date(this.now().getTime() - 60_000) } },
+      select: { createdAt: true },
+    })) return undefined;
     const token = randomBytes(32).toString("base64url");
     await this.database.authLoginToken.create({
       data: {
@@ -35,7 +42,15 @@ export class LoginService {
         expiresAt: new Date(this.now().getTime() + LOGIN_TOKEN_TTL_MS),
       },
     });
-    return token;
+    if (!deliver) return token;
+    try {
+      await deliver(email, token);
+    } catch {
+      // Keep the public response identical for unknown accounts and failed deliveries.
+      await this.database.authLoginToken.deleteMany({ where: { tokenHash: hashToken(token) } });
+      console.error("Login email delivery failed");
+    }
+    return undefined;
   }
 
   async verify(token: string | undefined): Promise<{ sessionToken: string; expiresAt: Date }> {

@@ -20,7 +20,7 @@ export class AuthController {
     const verificationToken = await this.login.requestLink(body.email);
     return {
       accepted: true,
-      ...(process.env.NODE_ENV !== "production" && verificationToken ? { verificationToken } : {}),
+      ...(process.env.NODE_ENV === "development" && verificationToken ? { verificationToken } : {}),
     };
   }
 
