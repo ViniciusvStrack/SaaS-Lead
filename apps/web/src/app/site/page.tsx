@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import "./site.css";
 
 export const metadata: Metadata = {
-  title: "SaaS Lead | Menos conversa perdida, mais negócio fechado",
+  title: "SaaS Lead | O contexto certo para vender melhor",
   description:
     "Transforme conversas do WhatsApp em prioridades claras, follow-ups e oportunidades para seu time comercial.",
   openGraph: {
-    title: "SaaS Lead | Inteligência comercial para vender melhor",
+    title: "SaaS Lead | O contexto certo para vender melhor",
     description:
       "Organize suas conversas, encontre oportunidades e aja no momento certo.",
     type: "website",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "SaaS Lead | Inteligência comercial",
+    title: "SaaS Lead | O contexto certo para vender melhor",
     description:
       "Menos conversa perdida. Mais negócio fechado para seu time comercial.",
   },
