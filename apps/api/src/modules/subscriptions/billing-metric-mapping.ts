@@ -1,3 +1,4 @@
+import type { DatabaseClient } from "@saas-lead/database";
 export const BILLING_USAGE_METRICS = [
   "ai.tokens",
   "whatsapp.messages",
@@ -7,16 +8,16 @@ export const BILLING_USAGE_METRICS = [
 
 export type BillingUsageMetric = (typeof BILLING_USAGE_METRICS)[number];
 
-/** Maps persisted usage metrics to the stable entitlement keys in the plan catalog. */
-export const ENTITLEMENT_FOR_USAGE_METRIC: Readonly<Partial<Record<BillingUsageMetric, string>>> = {
-  "ai.tokens": "messages.analyze",
-};
-
-export function entitlementKeyForUsageMetric(metric: string): string {
-  return ENTITLEMENT_FOR_USAGE_METRIC[metric as BillingUsageMetric] ?? metric;
-}
-
-export function usageMetricForEntitlementKey(action: string): string {
-  if (action === "messages.analyze") return "ai.tokens";
-  return action;
+// Tokens measure provider cost. A commercial unit is one distinct conversation per UTC month.
+export async function analyzedConversations(database: DatabaseClient, organizationId: string, now: Date) {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const groups = await database.aIAnalysis.groupBy({
+    by: ["conversationId"],
+    where: { organizationId, createdAt: {
+      gte: new Date(Date.UTC(year, month, 1)),
+      lt: new Date(Date.UTC(year, month + 1, 1)),
+    } },
+  });
+  return groups.length;
 }

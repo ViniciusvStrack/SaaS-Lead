@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { COMMERCIAL_PLANS } from "@saas-lead/contracts";
+import type { CommercialPlan } from "@saas-lead/contracts";
 
-const plans = COMMERCIAL_PLANS;
 
-export function CheckoutForm() {
+
+export function CheckoutForm({plans}: {plans: readonly CommercialPlan[]}) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

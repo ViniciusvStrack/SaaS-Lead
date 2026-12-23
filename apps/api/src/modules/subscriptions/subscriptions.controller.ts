@@ -9,7 +9,7 @@ import type { MercadoPagoProvider } from "./mercadopago.provider.js";
 import { idempotencyKeyForSubscription } from "./mercadopago.provider.js";
 import type { PrismaSubscriptionStore } from "./prisma-subscription.store.js";
 import { SubscriptionEntitlementService } from "./subscription-entitlement.service.js";
-import { entitlementKeyForUsageMetric } from "./billing-metric-mapping.js";
+import { analyzedConversations } from "./billing-metric-mapping.js";
 
 @Controller("subscriptions")
 export class SubscriptionsController {
@@ -42,7 +42,10 @@ export class SubscriptionsController {
     const limits = Object.fromEntries(Object.entries(entitlements)
       .filter(([, value]) => typeof value === "number")
       .map(([key, value]) => [key, value]));
-    const metricUsage = Object.fromEntries(Object.entries(usage).map(([metric, value]) => [entitlementKeyForUsageMetric(metric), value]));
+    const metricUsage: Record<string, number> = {
+      ...usage,
+      "messages.analyze": await analyzedConversations(this.database, organizationId, start),
+    };
     for (const key of Object.keys(limits)) if (!(key in metricUsage)) metricUsage[key] = 0;
     return { periodStart: start.toISOString(), planCode: subscription?.plan.code ?? null, usage: metricUsage, limits };
   }

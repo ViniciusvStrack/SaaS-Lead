@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadCurrentSubscription } from "./billing.js";
+import { loadCurrentSubscription, loadUsage } from "./billing.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,4 +14,16 @@ describe("billing api", () => {
     await expect(loadCurrentSubscription(undefined, "https://api.test")).resolves.toEqual({ status: "unauthenticated" });
     await expect(loadCurrentSubscription("session", "https://api.test", vi.fn<typeof fetch>().mockRejectedValue(new Error("offline")))).resolves.toEqual({ status: "unavailable" });
   });
+});
+
+it("loads monthly usage server-side only for an authenticated tenant", async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('{"limits":{},"usage":{}}'));
+  expect(await loadUsage(undefined,"https://api.test",fetcher)).toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(await loadUsage("a b","https://api.test/",fetcher)).toMatchObject({usage:{}});
+  expect(fetcher).toHaveBeenCalledWith("https://api.test/subscriptions/usage",expect.objectContaining({
+    headers:{Cookie:"saas_lead_session=a%20b"},redirect:"error",cache:"no-store"
+  }));
+  fetcher.mockRejectedValueOnce(new Error("offline"));
+  expect(await loadUsage("a","https://api.test",fetcher)).toBeNull();
 });
