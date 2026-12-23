@@ -24,7 +24,7 @@ export default async function OpportunitiesPage() {
 export function OpportunitiesView({ result }: { result: OpportunitiesResult }) {
   const metrics = result.status === "ready" ? summarize(result.items) : null;
   return <main className="simple-page">
-    <Link className="back" href="/">← Visão geral</Link>
+    <Link className="back" href="/">← Voltar ao site</Link>
     <p className="eyebrow">PIPELINE COMERCIAL</p>
     <h1>Oportunidades</h1>
     <p className="subtitle">Sinais comerciais priorizados com regras determinísticas e evidências da conversa.</p>

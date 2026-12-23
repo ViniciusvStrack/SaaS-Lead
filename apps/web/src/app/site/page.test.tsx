@@ -41,7 +41,7 @@ describe("commercial landing page", () => {
 
     expect(html).toContain('id="como-funciona"');
     expect(html).toContain("Conecte suas conversas");
-    expect(html).toContain("Deixe o Vitracy analisar");
+    expect(html).toContain("Deixe a Vitracy analisar");
     expect(html).toContain("Aja com confiança");
     expect(html).toContain('id="faq"');
     expect((html.match(/<details>/g) ?? []).length).toBe(3);

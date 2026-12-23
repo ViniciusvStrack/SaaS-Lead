@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
-import HomePage from "./page.js";
+import HomePage from "./demo/page.js";
 
 describe("commercial dashboard", () => {
   it("renders a navigable demo dashboard with honest commercial metrics", () => {

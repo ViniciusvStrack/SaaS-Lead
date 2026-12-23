@@ -5,6 +5,6 @@ type LoginPageProps = { searchParams: Promise<{ sent?: string; error?: string; n
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const state = await searchParams;
-  const next = state.next?.startsWith("/") && !state.next.startsWith("//") ? state.next : "/";
-  return <main className="auth-page"><section className="auth-card" aria-labelledby="login-title"><span className="auth-eyebrow">VITRACY</span><h1 id="login-title">Entre na sua central de leads</h1><p>Receba um link seguro de acesso no seu e-mail. Sem senha para lembrar.</p>{state.sent === "1" && <p role="status" className="auth-success">Se o e-mail estiver cadastrado, o link de acesso será enviado.</p>}{state.error && <p role="alert" className="auth-error">Não foi possível concluir o acesso. Tente novamente.</p>}<LoginForm next={next} /><p className="auth-help">Ainda não configurou sua operação? <a href="/onboarding">Conheça o onboarding</a>.</p></section></main>;
+  const next = state.next === "/onboarding" ? state.next : "/";
+  return <main className="auth-page"><section className="auth-card" aria-labelledby="login-title"><span className="auth-eyebrow">VITRACY</span><h1 id="login-title">Entre na sua central de leads</h1><p>Receba um link seguro de acesso no seu e-mail. Sem senha para lembrar.</p>{state.sent === "1" && <p role="status" className="auth-success">Se o e-mail estiver cadastrado, o link de acesso será enviado.</p>}{state.error && <p role="alert" className="auth-error">Não foi possível concluir o acesso. Tente novamente.</p>}<LoginForm next={next} /><p className="auth-help">Precisa de ajuda? <a href="/ajuda">Veja como acessar</a>.</p></section></main>;
 }

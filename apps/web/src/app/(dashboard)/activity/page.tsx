@@ -21,7 +21,7 @@ export default function ActivityPage() {
     finally { setPending(null); }
   }
   return <main className="activity-page">
-    <nav><Link href="/">← Visão geral</Link><span>Dados demonstrativos</span></nav>
+    <nav><Link href="/">← Voltar ao site</Link><span>Dados demonstrativos</span></nav>
     <header><p className="activity-eyebrow">CONTROLE E CONFIANÇA</p><h1>Resultados e atividade</h1><p>Indicadores comerciais com evidência e um histórico operacional pronto para auditoria.</p></header>
     <section className="activity-metrics" aria-label="Resultados comerciais">
       <article><span>Receita atribuída</span><strong>R$ 4.900</strong><small>1 conversão confirmada</small></article>
