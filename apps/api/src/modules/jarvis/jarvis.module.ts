@@ -15,7 +15,6 @@ import { AuthModule } from "../auth/auth.module.js";
 import { JarvisController } from "./jarvis.controller.js";
 import { PrismaDailyReportRepository } from "./prisma-daily-report.repository.js";
 
-const emptyReportRepository = { opportunities: async () => [], outbounds: async () => [] };
 const noOpProvider = { sendMessage: async () => ({ messageId: "local", status: "SENT" as const }) };
 
 @Module({

@@ -1,22 +1,22 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, Inject, Post, UnauthorizedException } from "@nestjs/common";
 import type { DatabaseClient } from "@saas-lead/database";
-import { createTenantContext } from "@saas-lead/database";
 import { SessionService } from "../auth/session.service.js";
 import { AuthorizationService } from "../auth/authorization.service.js";
 
 @Controller("whatsapp")
 export class WhatsAppController {
-  constructor(@Inject("WHATSAPP_DATABASE") private readonly database: DatabaseClient, @Inject(SessionService) private readonly sessions: SessionService, @Inject(AuthorizationService) private readonly authorization?: AuthorizationService) {}
+  constructor(@Inject("WHATSAPP_DATABASE") private readonly database: DatabaseClient, @Inject(SessionService) private readonly sessions: SessionService, @Inject(AuthorizationService) private readonly authorization: AuthorizationService) {}
 
   @Get("connections")
   async connections(@Headers("cookie") cookie?: string) {
-    const organizationId = await this.organizationId(cookie);
-    return this.database.whatsAppAccount.findMany({ where: { organizationId }, include: { numbers: { select: { id: true, externalNumberId: true, displayNumber: true, status: true } } }, orderBy: { createdAt: "desc" } });
+    const session = await this.session(cookie);
+    this.authorization.require("whatsapp.manage", session);
+    return this.database.whatsAppAccount.findMany({ where: { organizationId: session.organizationId }, select: { id: true, externalAccountId: true, status: true, createdAt: true, numbers: { select: { id: true, externalNumberId: true, displayNumber: true, status: true } } }, orderBy: { createdAt: "desc" } });
   }
 
   @Post("connections")
   async connect(@Headers("cookie") cookie: string | undefined, @Body() body: { externalAccountId?: string; credentialReference?: string; externalNumberId?: string; displayNumber?: string }) {
-    const session = await this.session(cookie); this.authorization?.require("whatsapp.manage", session); const organizationId = session.organizationId;
+    const session = await this.session(cookie); this.authorization.require("whatsapp.manage", session); const organizationId = session.organizationId;
     for (const field of ["externalAccountId", "credentialReference", "externalNumberId"] as const) if (!body[field] || body[field]!.length > 200) throw new BadRequestException(`${field} is required`);
     return this.database.$transaction(async (database) => {
       const existingAccount = await database.whatsAppAccount.findUnique({ where: { externalAccountId: body.externalAccountId! }, select: { organizationId: true } });
@@ -32,12 +32,11 @@ export class WhatsAppController {
     });
   }
 
-  private async organizationId(cookie?: string): Promise<string> {
+  private async session(cookie?: string) {
     const token = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("saas_lead_session="))?.slice("saas_lead_session=".length);
     const session = await this.sessions.requireSession(token);
-    const membership = await this.database.organizationMember.findUnique({ where: { organizationId_userId: { organizationId: session.organizationId, userId: session.userId } }, select: { status: true, organizationId: true } });
+    const membership = await this.database.organizationMember.findUnique({ where: { organizationId_userId: { organizationId: session.organizationId, userId: session.userId } }, select: { status: true } });
     if (!membership || membership.status !== "ACTIVE") throw new UnauthorizedException("Authentication required");
-    return createTenantContext(session).organizationId;
+    return session;
   }
-  private async session(cookie?: string) { const token = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("saas_lead_session="))?.slice("saas_lead_session=".length); return this.sessions.requireSession(token); }
 }

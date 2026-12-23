@@ -28,9 +28,12 @@ function createController() {
   const sessions = {
     requireSession: vi.fn().mockResolvedValue(session),
   };
+  const authorization = {
+    require: vi.fn(),
+  };
 
   return {
-    controller: new WhatsAppController(database as never, sessions as never),
+    controller: new WhatsAppController(database as never, sessions as never, authorization as never),
     database,
     sessions,
   };
