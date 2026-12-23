@@ -14,14 +14,18 @@ describe("Vitracy", () => {
       expect(html).toContain('href="' + path + '"');
     }
   });
-  it("supports the voice plan throughout selection", async () => {
-    expect(renderToStaticMarkup(createElement(Pricing))).toContain("/onboarding?plan=jarvis");
-    expect(renderToStaticMarkup(await Onboarding({searchParams: Promise.resolve({ plan: "jarvis" })}))).toContain("Jarvis");
+  it("keeps invitations and future add-ons separate from checkout", async () => {
+    const html = renderToStaticMarkup(createElement(Pricing));
+    for (const term of ["por convite", "14 dias", "250 conversas", "sem cartão", "30 empresas", "21 dias", "20%", "6 primeiros meses", "30 minutos", "90 minutos"]) {
+      expect(html).toContain(term);
+    }
+    expect(html).not.toContain("/onboarding?plan=jarvis");
+    expect(renderToStaticMarkup(await Onboarding({searchParams: Promise.resolve({ plan: "jarvis" })}))).not.toContain("Plano selecionado:");
   });
   it("matches accents and multiple terms", () => {
     expect(matchingTopics("COBRANCA pagamento")).toHaveLength(1);
     expect(matchingTopics("xyz999")).toHaveLength(0);
-    expect(matchingTopics("")).toHaveLength(8);
+    expect(matchingTopics("")).toHaveLength(11);
   });
   it("restricts the login destination", () => {
     expect(destination("/onboarding")).toBe("/onboarding");

@@ -15,6 +15,8 @@ describe("Billing subscribe proxy", () => {
   it.each([
     ["malformed JSON", "not-json"],
     ["missing plan", JSON.stringify({ payerEmail: "buyer@test" })],
+    ["legacy plan", JSON.stringify({ planCode: "essential" })],
+    ["future add-on", JSON.stringify({ planCode: "jarvis" })],
     ["unknown plan", JSON.stringify({ planCode: "enterprise" })],
   ])("rejects %s without calling the API", async (_label, body) => {
     const fetcher = vi.fn<typeof fetch>();
@@ -41,7 +43,7 @@ describe("Billing subscribe proxy", () => {
 
     const response = await POST(new Request("https://web.test/api/billing/subscribe", {
       method: "POST",
-      body: JSON.stringify({ planCode: "essential" }),
+      body: JSON.stringify({ planCode: "essential_v2" }),
     }));
 
     expect(response.status).toBe(201);
@@ -50,7 +52,7 @@ describe("Billing subscribe proxy", () => {
       "https://api.test/subscriptions",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ planCode: "essential" }),
+        body: JSON.stringify({ planCode: "essential_v2" }),
         headers: { "Content-Type": "application/json", Cookie: "saas_lead_session=session%20token" },
         cache: "no-store",
         signal: expect.any(AbortSignal),
@@ -63,7 +65,7 @@ describe("Billing subscribe proxy", () => {
       new Response(JSON.stringify({ message: "Plan unavailable" }), { status: 422 }),
     ));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential_v2" }) }));
 
     expect(response.status).toBe(422);
     await expect(response.json()).resolves.toEqual({ message: "Plan unavailable" });
@@ -74,7 +76,7 @@ describe("Billing subscribe proxy", () => {
       new Response(JSON.stringify({ message: "Subscription rejected" }), { status: 503 }),
     ));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential_v2" }) }));
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toEqual({ message: "Subscription rejected" });
@@ -83,7 +85,7 @@ describe("Billing subscribe proxy", () => {
   it("returns a safe 502 for invalid upstream responses", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response("upstream details", { status: 500 })));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential_v2" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
@@ -92,7 +94,7 @@ describe("Billing subscribe proxy", () => {
   it("returns a safe 502 when upstream returns a JSON primitive", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify("details"), { status: 500 })));
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential_v2" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });
@@ -102,7 +104,7 @@ describe("Billing subscribe proxy", () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new DOMException("The operation was aborted", "AbortError"));
     vi.stubGlobal("fetch", fetcher);
 
-    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential" }) }));
+    const response = await POST(new Request("https://web.test/api/billing/subscribe", { method: "POST", body: JSON.stringify({ planCode: "essential_v2" }) }));
 
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ message: "Billing service unavailable" });

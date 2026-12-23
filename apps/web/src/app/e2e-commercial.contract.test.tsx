@@ -20,9 +20,9 @@ describe("commercial E2E contracts", () => {
     expect(login).toContain('value="/onboarding"');
     expect(login).not.toContain("javascript:");
 
-    const onboarding = renderToStaticMarkup(await OnboardingPage({ searchParams: Promise.resolve({ plan: "professional" }) }));
+    const onboarding = renderToStaticMarkup(await OnboardingPage({ searchParams: Promise.resolve({ plan: "professional_v2" }) }));
     expect(onboarding).toContain("Plano selecionado:");
-    expect(onboarding).toContain("Crescimento");
+    expect(onboarding).toContain("Profissional");
     expect(onboarding).toContain("Configure sua operação");
   });
 
