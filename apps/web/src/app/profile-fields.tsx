@@ -98,7 +98,7 @@ export function ProfileForm({ initial, onboarding = false, planCode }: {
       }
       if (!response.ok) throw new Error();
       setProfile(current => current && businessHours ? { ...current, businessHours } : current);
-      if (onboarding) window.location.href = "/";
+      if (onboarding) window.location.href = "/settings";
       else setSaved(true);
     } catch {
       setError("Não foi possível salvar. Verifique sua sessão e tente novamente.");
