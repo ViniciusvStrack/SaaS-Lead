@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createTenantContext, type TenantContext } from "@saas-lead/database";
 import { PrivacyService } from "../../src/modules/privacy/privacy.service.js";
-import type { PrivacyStore } from "../../src/modules/privacy/privacy.store.js";
+import { PrismaPrivacyStore, type PrivacyStore } from "../../src/modules/privacy/privacy.store.js";
 
 type RequestRow = {
   id: string;
@@ -111,10 +111,49 @@ describe("privacy E2E contract", () => {
     await service.processDeletion(tenant("org-a"), request.id, "CONFIRM");
     await service.exportSubject(tenant("org-a"), secretSubject);
 
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({
+      action: "privacy.deletion.completed", resourceId: request.id, metadata: { status: "COMPLETED" },
+    }));
     const serializedAudit = JSON.stringify(audit.record.mock.calls);
     expect(serializedAudit).not.toContain(secretSubject);
     expect(serializedAudit).not.toContain(secretContent);
     expect(serializedAudit).not.toContain("@example");
     expect(serializedAudit).toContain("privacy.deletion.requested");
+  });
+});
+
+describe("Prisma privacy safeguards", () => {
+  it("restricts contact lookup to admins and scopes it by organization and subject", async () => {
+    const data = { id: "s", displayName: "Ana", externalContactId: "external" };
+    const findFirst = vi.fn().mockResolvedValueOnce(data).mockResolvedValueOnce(null);
+    const store = new PrismaPrivacyStore({ contact: { findFirst } } as never);
+    const service = new PrivacyService(store, { record: vi.fn() } as never);
+
+    await expect(service.exportSubject(tenant("a", "AGENT"), "s")).rejects.toMatchObject({ status: 403 });
+    expect(findFirst).not.toHaveBeenCalled();
+    expect((await service.exportSubject(tenant("a", "ADMIN"), "s")).records).toEqual([{ kind: "contact", data }]);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { organizationId: "a", id: "s" },
+      select: { id: true, displayName: true, externalContactId: true },
+    });
+    expect((await service.exportSubject(tenant("b"), "s")).records).toEqual([]);
+  });
+
+  it("returns 503 without writes or completion audit even after confirmation", async () => {
+    const request = { id: "r", organizationId: "a", status: "QUEUED", completedAt: null };
+    const update = vi.fn();
+    const remove = vi.fn();
+    const store = new PrismaPrivacyStore({
+      privacyRequest: { findFirst: vi.fn().mockResolvedValue(request), update },
+      contact: { delete: remove, deleteMany: remove },
+    } as never);
+    const audit = { record: vi.fn() };
+    const service = new PrivacyService(store, audit as never);
+
+    await expect(service.processDeletion(tenant("a"), "r", "CONFIRM")).rejects.toMatchObject({ status: 503 });
+    expect(request).toMatchObject({ status: "QUEUED", completedAt: null });
+    expect(update).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 });
