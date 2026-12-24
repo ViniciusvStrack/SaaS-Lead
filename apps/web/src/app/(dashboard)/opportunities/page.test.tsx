@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 
-import { OpportunitiesView } from "./page.js";
+import { OpportunitiesView } from "./view.js";
 
 describe("opportunities page", () => {
   it("shows safe pipeline metrics and accessible loading data", () => {

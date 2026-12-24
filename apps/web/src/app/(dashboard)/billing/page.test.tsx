@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { BillingView } from "./page.js";
+import { BillingView } from "./view.js";
 
 describe("billing dashboard", () => {
   it("shows the current subscription and Mercado Pago status", () => {

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { OpportunityDetailView } from "./page.js";
+import { OpportunityDetailView } from "./view.js";
 
 vi.mock("next/navigation",()=>({useRouter:()=>({refresh:vi.fn()})}));
 

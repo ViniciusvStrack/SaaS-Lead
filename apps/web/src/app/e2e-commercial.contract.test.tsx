@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import SitePage from "./site/page.js";
 import LoginPage from "./(auth)/login/page.js";
 import OnboardingPage from "./(onboarding)/onboarding/page.js";
-import { OpportunitiesView } from "./(dashboard)/opportunities/page.js";
+import { OpportunitiesView } from "./(dashboard)/opportunities/view.js";
 import Loading from "./(dashboard)/opportunities/loading.js";
 import ErrorPage from "./(dashboard)/opportunities/error.js";
 
