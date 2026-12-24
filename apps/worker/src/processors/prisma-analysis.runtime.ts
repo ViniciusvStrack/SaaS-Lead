@@ -1,3 +1,4 @@
+import { serviceGuide } from "@saas-lead/contracts";
 import { conversationAnalysisSchema, type AIProvider, type ConversationAnalysis } from "@saas-lead/ai";
 import type { DatabaseClient } from "@saas-lead/database";
 import { AnalyzeConversationProcessor, type AnalysisStore, type StoredAnalysis, type UsageRecord } from "./analyze-conversation.processor.js";
@@ -43,11 +44,17 @@ export class PrismaAnalysisRuntime {
     });
     if (!conversation) throw new Error("Conversation not found for tenant");
     const settings = await this.database.businessSettings.findUnique({ where: { organizationId: job.organizationId } });
+    const lines=(value:unknown):string[]=>Array.isArray(value)?value.filter((v):v is string=>typeof v==="string"):[];
+    const localGuide = settings && this.options.providerName==="local" ? serviceGuide({
+      industry: settings.industry??"", tone: settings.tone??"",
+      goals:lines(settings.goals), commercialPolicies:lines(settings.commercialPolicies),
+    },conversation.messages.at(-1)?.direction==="INBOUND"?"COMPANY_NO_RESPONSE":"LEAD_GHOSTED").guide : undefined;
     const result = await this.processor.process({
       organizationId: job.organizationId,
       conversationId: conversation.id,
       messages: conversation.messages.filter((message) => message.body !== null).map((message) => ({ direction: message.direction === "OUTBOUND" ? "OUTBOUND" as const : "INBOUND" as const, body: message.body!, occurredAt: message.occurredAt.toISOString() })),
       businessSettings: {
+        ...(localGuide ? {localGuide} : {}),
         ...(settings?.description ? { description: settings.description } : {}),
         ...(settings?.industry ? { industry: settings.industry } : {}),
         ...(settings?.tone ? { tone: settings.tone } : {}),

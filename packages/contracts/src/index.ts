@@ -9,3 +9,4 @@ export type { BusinessDay, BusinessHoursPeriod, BusinessSettings, BusinessSettin
 export type { BillingEventInput, BillingProvider, PlanContract, SubscriptionStatus, SubscriptionView, UsageInput } from "./billing/billing.js";
 export { COMMERCIAL_PLANS, COMMERCIAL_PLAN_CODES, findCommercialPlan } from "./billing/plans.js";
 export type { CommercialPlan } from "./billing/plans.js";
+export { serviceGuide } from "./service-guide.js";

@@ -148,3 +148,8 @@ describe("OrganizationsController current profile", () => {
     expect(agent.organizations.updateSettings).not.toHaveBeenCalled();
   });
 });
+it.each([{value:[""]},{value:["a".repeat(181)]},{value:Array(9).fill("x")},{value:[123]}])("rejects invalid profile entry %s",async ({value})=>{
+  const {controller,organizations}=createController();
+  await expect(controller.updateCurrentSettings({goals:value as string[]},"saas_lead_session=token")).rejects.toMatchObject({status:400});
+  expect(organizations.updateSettings).not.toHaveBeenCalled();
+});

@@ -1,3 +1,4 @@
+import { RuleBasedAnalysisProvider } from "@saas-lead/ai";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDatabaseClient } from "@saas-lead/database";
@@ -36,6 +37,15 @@ integration("PrismaAnalysisRuntime", () => {
     expect(await database.aIAnalysis.count({ where: { organizationId: organization.id, conversationId: conversation.id } })).toBe(1);
     const usage = await database.usageRecord.findMany({ where: { organizationId: organization.id } });
     expect(usage).toHaveLength(1);
+    const local = new PrismaAnalysisRuntime(database,new RuleBasedAnalysisProvider(),{model:"local-rules.v1",promptVersion:"local-rules.v1",providerName:"local"});
+    const job={organizationId:organization.id,conversationId:conversation.id};
+    await database.businessSettings.update({where:{organizationId:organization.id},data:{goals:["Marcar visita"],commercialPolicies:["Confirmar com supervisor"]}});
+    expect((await local.process(job)).analysis.suggestedNextAction).toContain("Confirmar com supervisor");
+    expect((await local.process(job)).cached).toBe(true);
+    await database.businessSettings.update({where:{organizationId:organization.id},data:{goals:["Agendar reunião"]}});
+    const changed=await local.process(job);
+    expect(changed.cached).toBe(false);
+    expect(changed.analysis.suggestedNextAction).toContain("Agendar reunião");
     expect(usage[0]).toMatchObject({ provider: "openai", model: "commercial-model", inputTokens: 80, outputTokens: 20, metric: "ai.tokens", quantity: 100 });
   });
 

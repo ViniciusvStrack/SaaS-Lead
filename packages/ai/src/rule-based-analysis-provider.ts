@@ -15,7 +15,7 @@ export class RuleBasedAnalysisProvider implements AIProvider {
         sentiment: "NEUTRAL",
         urgency: purchase ? 0.7 : 0.2,
         summary: purchase ? "Cliente demonstrou intenção explícita de compra." : "Conversa recebida sem intenção comercial explícita.",
-        suggestedNextAction: purchase ? "Responder ao cliente e avançar a negociação." : "Revisar a conversa antes de agir.",
+        suggestedNextAction: input.businessSettings.localGuide ?? (purchase ? "Responder ao cliente e avançar a negociação." : "Revisar a conversa antes de agir."),
         commercial: { discountRequested, discountAllowed: false, allowedDiscountPercent: null },
       },
       usage: { inputTokens: 0, outputTokens: 0 },

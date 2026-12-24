@@ -1,3 +1,5 @@
+import type { DatabaseClient } from "@saas-lead/database";
+import { serviceInsights } from "./service-insights.js";
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, Inject, Param, Put } from "@nestjs/common";
 import { createTenantContext } from "@saas-lead/database";
 
@@ -12,7 +14,16 @@ export class OrganizationsController {
     @Inject("ORGANIZATIONS_SERVICE") private readonly organizations: OrganizationsService,
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(AuthorizationService) private readonly authorization: AuthorizationService,
+    @Inject("ORGANIZATIONS_DATABASE") private readonly database?: DatabaseClient,
   ) {}
+
+  @Get("current/service-insights")
+  async insights(@Headers("cookie") cookie?:string) {
+    const session=await this.sessions.requireSession(this.readSessionToken(cookie));
+    this.authorization.require("organization.read",session);
+    if(!this.database) throw new ForbiddenException();
+    return serviceInsights(this.database,session.organizationId);
+  }
 
   @Get("current/settings")
   async getCurrentSettings(@Headers("cookie") cookie?: string) {
@@ -64,6 +75,14 @@ export class OrganizationsController {
   }
 
   private toUpdate(body: BusinessSettingsUpdate): BusinessSettingsUpdate {
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new BadRequestException("Invalid profile");
+    for (const field of ["allowedClaims","commercialPolicies","goals"] as const) {
+      const list=body[field];
+      if (list!==undefined && (!Array.isArray(list)||list.length>8||
+        list.some(value=>typeof value!=="string"||!value.trim()||value.length>180||/[\r\n]/.test(value)))) {
+        throw new BadRequestException("Invalid commercial profile");
+      }
+    }
     for (const field of ["name", "industry", "tone", "description", "timezone"] as const) {
       const value = body[field];
       if (value !== undefined && (typeof value !== "string" || value.length > 500)) throw new BadRequestException(`${field} must be a string with at most 500 characters`);
