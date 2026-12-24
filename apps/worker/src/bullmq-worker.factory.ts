@@ -11,7 +11,7 @@ export function createBullMqWorkerFactory(redisUrl: string, concurrency = 5): Qu
       connection: { url: redisUrl, maxRetriesPerRequest: null },
       concurrency,
       autorun: true,
-      settings: { backoffStrategy: (_attemptsMade: number) => DEFAULT_BACKOFF_MS },
+      settings: { backoffStrategy: () => DEFAULT_BACKOFF_MS },
       prefix: "saas-lead",
     });
     const deadLetterQueue = new Queue(`${queue}.dead-letter`, {

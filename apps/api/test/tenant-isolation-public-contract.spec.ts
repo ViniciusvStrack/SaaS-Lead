@@ -16,7 +16,7 @@ describe("public tenant-isolation contract", () => {
     expiresAt: new Date(Date.now() + 60_000),
   };
   const requireSession = vi.fn(async () => session);
-  const findMany = vi.fn(async (_query: unknown) => []);
+  const findMany = vi.fn<(query: unknown) => Promise<never[]>>().mockResolvedValue([]);
   const organizations = {
     getSettings: vi.fn(async (_tenant: unknown, organizationId: string) => ({ organizationId })),
     updateSettings: vi.fn(async (_tenant: unknown, organizationId: string) => ({ organizationId })),

@@ -9,7 +9,7 @@ export class PrismaPrivacyStore implements PrivacyStore {
   createRequest(input: PrivacyRequestInput) { return this.database.privacyRequest.create({ data: input }); }
   findRequestForTenant(org: string, id: string) { return this.database.privacyRequest.findFirst({ where: { organizationId: org, id } }); }
 
-  async completeDeletion(_org: string, _request: PrivacyRequestView): Promise<PrivacyRequestView> {
+  async completeDeletion(): Promise<PrivacyRequestView> {
     // Only a validated executor covering all subject data can attest completion.
     throw new ServiceUnavailableException("Privacy deletion executor is not configured; request remains queued");
   }

@@ -10,7 +10,7 @@ export class AnalyticsController {
     @Inject("ANALYTICS_DATABASE") private readonly database: DatabaseClient,
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(AuthorizationService) private readonly authorization: AuthorizationService,
-    private readonly metrics: ProductMetricsService,
+    @Inject(ProductMetricsService) private readonly metrics: ProductMetricsService,
   ) {}
 
   @Get("product-metrics")

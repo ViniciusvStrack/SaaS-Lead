@@ -24,7 +24,7 @@ describe("WhatsApp/Meta operational contract", () => {
     expect(runbook).toContain("Não anexe payloads");
     expect(runbook).toContain("segredo em log");
     expect(runbook).toContain("pause o consumidor");
-    expect(runbook).toContain("Credenciais de\nsandbox devem ser revogadas");
+    expect(runbook).toMatch(/Credenciais de\r?\nsandbox devem ser revogadas/);
   });
 
   it("keeps the sandbox procedure linked to replay and kill-switch controls", async () => {
