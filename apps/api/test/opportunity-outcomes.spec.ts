@@ -37,7 +37,7 @@ describe("POST /opportunities/:id/outcome", () => {
       await expect(f.submit({ expectedStatus, status })).resolves.toEqual({ id, status });
       expect(f.requireSession).toHaveBeenCalledWith("token");
       expect(f.permission).toHaveBeenCalledWith("message.approve", { organizationId, userId: "u", role: "AGENT" });
-      expect(f.updateMany).toHaveBeenCalledWith({ where: { id, organizationId, status: expectedStatus }, data: { status } });
+      expect(f.updateMany).toHaveBeenCalledWith({ where: { id, organizationId, status: expectedStatus }, data: { status, followUpAt:null, followUpNote:null, followUpAssigneeId:null, followUpVersion:{increment:1} } });
       expect(f.create).toHaveBeenCalledWith({ data: {
         organizationId, opportunityId: id, type: "STATUS_CHANGED",
         metadata: { actorUserId: "u", previousStatus: expectedStatus, status },

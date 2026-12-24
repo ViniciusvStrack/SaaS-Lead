@@ -1,0 +1,6 @@
+.follow-up {overflow-wrap:anywhere;min-width:0}
+.follow-up label {display:block;margin-top:16px;font-size:15px;font-weight:600}
+.follow-up :is(input,select,textarea) {display:block;width:100%;min-width:0;max-width:100%;padding:11px;border:1px solid #819f95;border-radius:10px;font:inherit;font-weight:400;margin-top:6px;background:white;color:#123f39}
+.follow-up .sales-actions button {font-size:14px}
+.review-grid:has(.follow-up)>* {min-width:0}
+.follow-up [role=status] {color:#16483d}

@@ -1,3 +1,5 @@
+import { FollowUp } from "./follow-up";
+import { loadReturns, type ReturnsData } from "../../../../lib/returns";
 import { Draft, Outcome } from "./actions";
 import { cents, money, stageName } from "../pipeline";
 import Link from "next/link";
@@ -10,11 +12,11 @@ export const dynamic = "force-dynamic";
 export default async function OpportunityDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = (await cookies()).get("saas_lead_session")?.value;
-  const result = await loadOpportunity(id, token, process.env.API_BASE_URL);
-  return <OpportunityDetailView result={result} />;
+  const [result,agenda] = await Promise.all([loadOpportunity(id, token, process.env.API_BASE_URL), loadReturns(token,id)]);
+  return <OpportunityDetailView result={result} agenda={agenda} />;
 }
 
-export function OpportunityDetailView({ result }: { result: OpportunityResult }) {
+export function OpportunityDetailView({ result,agenda }: { result: OpportunityResult; agenda?:ReturnsData|null }) {
   const item = result.status==="ready" ? result.item : null;
   const suggestion = item?.suggestion;
   const draft = suggestion && ["DRAFT","APPROVED"].includes(suggestion.status) ? suggestion.content : "";
@@ -30,6 +32,7 @@ export function OpportunityDetailView({ result }: { result: OpportunityResult })
       <header className="review-header"><div><p className="eyebrow">{result.item.priority === "URGENT" ? "PRIORIDADE URGENTE" : "OPORTUNIDADE"}</p><h1>{result.item.contactName}</h1><p>{result.item.type === "COMPANY_NO_RESPONSE" ? "Cliente aguardando resposta da equipe." : result.item.type === "QUOTE_ABANDONED" ? "Proposta sem retorno do cliente." : "Conversa aguardando retomada."}</p></div><b className="tag">{stageName(result.item.status)}</b></header>
       <div className="review-grid"><div className="review-aside"><section className="review-card"><h2>Por que identificamos</h2><ul>{result.item.evidence.map((reason, index) => <li key={index}>{reason}</li>)}</ul><p>Regra: {result.item.ruleVersion}</p></section>
       {result.item.status==="OPEN" && draft.trim() && <Draft key={result.item.id} text={draft}/>}
+      {result.item.status==="OPEN" && (agenda ? <FollowUp data={agenda} id={result.item.id} key={result.item.id+":"+agenda.version}/> : <p role="alert">Agenda indisponível. Atualize a página para tentar novamente.</p>)}
       <Outcome key={result.item.id+result.item.status} id={result.item.id} status={result.item.status}/>
       </div><aside className="review-aside"><section className="review-card"><h2>Contato</h2><strong>{result.item.contactName}</strong><p>Valor conhecido: {money(cents(result.item.knownValue))}</p></section><section className="review-card"><h2>Próximo passo</h2><p>{result.item.status==="OPEN" ? advice : "Negociação encerrada. Reabra se houver uma nova conversa sobre esta oportunidade."}</p></section></aside></div>
     </>}

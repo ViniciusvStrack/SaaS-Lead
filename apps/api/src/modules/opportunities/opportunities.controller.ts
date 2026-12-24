@@ -48,7 +48,7 @@ export class OpportunitiesController {
     });
     if (id && !rows.length) throw new NotFoundException("Open opportunity not found");
     const members = await this.database.organizationMember.findMany({
-      where: { organizationId, status: "ACTIVE", user: { status: "ACTIVE" }, ...(canDelegate ? {} : { userId: viewerId }) },
+      where: { organizationId, status: "ACTIVE", user: { status: "ACTIVE" }, ...(canDelegate ? {} : { userId: { in: [viewerId, ...rows.flatMap(row => row.followUpAssigneeId ? [row.followUpAssigneeId] : [])] } }) },
       select: { userId: true, user: { select: { name: true } } },
     });
     return {
