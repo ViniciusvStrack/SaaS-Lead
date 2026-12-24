@@ -16,6 +16,7 @@ describe("public tenant-isolation contract", () => {
     expiresAt: new Date(Date.now() + 60_000),
   };
   const requireSession = vi.fn(async () => session);
+  const findMany = vi.fn(async (_query: unknown) => []);
   const organizations = {
     getSettings: vi.fn(async (_tenant: unknown, organizationId: string) => ({ organizationId })),
     updateSettings: vi.fn(async (_tenant: unknown, organizationId: string) => ({ organizationId })),
@@ -25,6 +26,7 @@ describe("public tenant-isolation contract", () => {
   afterEach(async () => {
     await app?.close();
     app = undefined;
+    findMany.mockClear();
     requireSession.mockClear();
     organizations.getSettings.mockClear();
     organizations.updateSettings.mockClear();
@@ -35,6 +37,7 @@ describe("public tenant-isolation contract", () => {
     const module = await Test.createTestingModule({
       controllers: [OrganizationsController],
       providers: [
+        { provide: "ORGANIZATIONS_DATABASE", useValue: { conversation: { findMany } } },
         { provide: "ORGANIZATIONS_SERVICE", useValue: organizations },
         { provide: SessionService, useValue: { requireSession } },
         { provide: AuthorizationService, useValue: new AuthorizationService() },
@@ -109,5 +112,14 @@ describe("public tenant-isolation contract", () => {
       .expect(403, { statusCode: 403, message: "Organization access denied", error: "Forbidden" });
 
     expect(organizations.updateSettings).not.toHaveBeenCalled();
+  });
+  it("limits the diagnostic and its messages to the session organization", async () => {
+    const server = await createApp();
+    await request(server.getHttpServer()).get("/organizations/current/service-insights")
+      .set(forgedIdentityHeaders).set("Cookie", "saas_lead_session=token").expect(200);
+    expect(findMany.mock.calls[0]?.at(0)).toMatchObject({
+      where: { organizationId: session.organizationId },
+      select: { messages: { where: { organizationId: session.organizationId } } },
+    });
   });
 });
