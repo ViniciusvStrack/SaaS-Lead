@@ -16,6 +16,7 @@ function setup(...threads: ReturnType<typeof message>[][]) {
 it("limits open conversations and messages to the tenant and rolling window", async () => {
   const { findMany, result } = setup();
   expect(await result).toEqual({
+    waiting: { oldestMinutes: 0, hourPlus: 0, dayPlus: 0, humanRequests: 0 },
     sample: 0, answered: 0, pending: 0, medianMinutes: null, outboundCount: 0,
     questionPercent: null, greetingPercent: null, averageLength: null, topics: []
   });
@@ -39,6 +40,7 @@ it("counts each demand and first reply once per conversation, including reopened
     [message(4, "OUTBOUND", null), message(14, "INBOUND", "Qual o valor?")]
   );
   expect(await result).toEqual({
+    waiting: { oldestMinutes: 1, hourPlus: 0, dayPlus: 0, humanRequests: 0 },
     sample: 2, answered: 2, pending: 1, medianMinutes: 7, outboundCount: 3,
     questionPercent: 50, greetingPercent: 50, averageLength: 4,
     topics: [{ label: "Preço e orçamento", count: 2 }, { label: "Entrega", count: 1 }]
@@ -54,4 +56,17 @@ it("ignores unsolicited outbound messages for response time and keeps elapsed ni
     answered: 1, pending: 1, medianMinutes: 1500, outboundCount: 2,
     questionPercent: null, greetingPercent: null, averageLength: null
   });
+});
+
+it("keeps the original wait across reminders and resets after a reply", async () => {
+  const { result } = setup(
+    [message(1,"INBOUND","Olá?"), message(1440,"INBOUND","Quero falar com uma atendente")],
+    [message(60,"INBOUND",null)],
+    [message(59,"INBOUND","privado"), message(61,"OUTBOUND","ok"), message(2000,"INBOUND","Atendimento humano")],
+    [message(3,"OUTBOUND","ok"), message(70,"INBOUND","Atendente humano")]
+  );
+  const report = await result;
+  expect(report.pending).toBe(3);
+  expect(report.waiting).toEqual({ oldestMinutes:1440, hourPlus:2, dayPlus:1, humanRequests:1 });
+  expect(JSON.stringify(report)).not.toContain("privado");
 });

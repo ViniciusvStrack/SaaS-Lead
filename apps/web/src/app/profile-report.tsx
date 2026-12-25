@@ -23,6 +23,16 @@ export function ProfileReport({data}:{data:Insights|null}){
           <div><strong>{data.medianMinutes===null?"Sem dados":data.medianMinutes.toLocaleString("pt-BR",{maximumFractionDigits:1})+" min"}</strong>mediana até a primeira resposta observada em {data.answered} conversas, fora do expediente inclusive</div>
           <div><strong>{data.outboundCount}</strong>mensagens enviadas pela equipe ou automações</div>
         </div>
+        {data.pending>0 && data.waiting && <>
+          <h3>Quem ainda espera resposta?</h3>
+          <div className="service-numbers">
+            <div><strong>{data.waiting.hourPlus-data.waiting.dayPlus}</strong>entre 1 e menos de 24 horas</div>
+            <div><strong>{data.waiting.dayPlus}</strong>há 24 horas ou mais</div>
+            <div><strong>{data.waiting.humanRequests}</strong>possíveis pedidos de atendimento humano</div>
+          </div>
+          <p>Maior espera observada de {Math.floor(data.waiting.oldestMinutes/60)} h e {data.waiting.oldestMinutes%60} min. {data.waiting.humanRequests>0?"Revise primeiro os pedidos de atendimento humano e repasse o contexto à equipe.":"Confira as conversas mais antigas antes de iniciar novos contatos."}</p>
+          <small>Contamos desde a primeira mensagem seguida do cliente, inclusive fora do expediente. Qualquer resposta registrada encerra a espera, inclusive automática. Pedidos humanos são estimados por palavras-chave e podem coincidir com as faixas acima.</small>
+        </>}
         {data.averageLength!==null && <p>Nos textos enviados, {data.greetingPercent}% começam com saudação e {data.questionPercent}% incluem uma pergunta. Média de {data.averageLength} caracteres.</p>}
         {top && <><h3>Assuntos que os clientes mencionam</h3>
           {data.topics.map(t=><div key={t.label} className="topic"><span>{t.label}</span><progress aria-label={t.label} max={data.sample} value={t.count}/><b>{t.count}</b></div>)}

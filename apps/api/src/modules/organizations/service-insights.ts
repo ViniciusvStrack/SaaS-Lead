@@ -36,6 +36,7 @@ export async function serviceInsights(db: DatabaseClient, organizationId: string
   const minutes: number[] = [];
   const counts = new Map<string, number>();
   let pending = 0;
+  const waiting = { oldestMinutes: 0, hourPlus: 0, dayPlus: 0, humanRequests: 0 };
   let outboundCount = 0;
   let texts = 0;
   let questions = 0;
@@ -43,7 +44,22 @@ export async function serviceInsights(db: DatabaseClient, organizationId: string
   let length = 0;
 
   for (const { messages } of conversations) {
-    if (messages[0]?.direction === "INBOUND") pending++;
+    if (messages[0]?.direction === "INBOUND") {
+      pending++;
+      let start = messages[0].occurredAt;
+      let human = false;
+      for (const item of messages) {
+        if (item.direction !== "INBOUND") break;
+        start = item.occurredAt;
+        const text = item.body?.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "") ?? "";
+        if (/\b(falar com (?:um |uma |o |a )?(?:atendente|humano|pessoa)|atendimento humano|atendente humano)\b/.test(text)) human = true;
+      }
+      const age = Math.floor((now.getTime() - start.getTime()) / 60_000);
+      waiting.oldestMinutes = Math.max(waiting.oldestMinutes, age);
+      if (age >= 60) waiting.hourPlus++;
+      if (age >= 1440) waiting.dayPlus++;
+      if (human) waiting.humanRequests++;
+    }
     const matched = new Set<string>();
     let firstInbound: number | undefined;
     let answered = false;
@@ -75,6 +91,7 @@ export async function serviceInsights(db: DatabaseClient, organizationId: string
     sample: conversations.length,
     answered: minutes.length,
     pending,
+    waiting,
     medianMinutes: median(minutes),
     outboundCount,
     questionPercent: texts ? Math.round(100 * questions / texts) : null,

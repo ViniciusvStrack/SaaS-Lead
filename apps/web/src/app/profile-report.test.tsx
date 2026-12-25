@@ -13,3 +13,11 @@ it("distinguishes lack of data from a connection failure",()=>{
  expect(renderToStaticMarkup(<ProfileReport data={null}/>)).toContain("indisponível");
  expect(renderToStaticMarkup(<ProfileReport data={{...data,sample:0}}/>)).toContain("Ainda não há conversas");
 });
+it("separates aging bands and recommends handoff only for pending threads",()=>{
+ const waiting={oldestMinutes:1445,hourPlus:4,dayPlus:1,humanRequests:1};
+ const html=renderToStaticMarkup(<ProfileReport data={{...data,waiting}}/>);
+ expect(html).toContain("24 h e 5 min");
+ expect(html).toContain("<strong>3</strong>entre");
+ expect(html).toContain("repasse o contexto");
+ expect(renderToStaticMarkup(<ProfileReport data={{...data,waiting,pending:0}}/>)).not.toContain("Maior espera");
+});

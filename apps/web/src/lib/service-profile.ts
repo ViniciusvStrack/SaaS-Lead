@@ -1,6 +1,7 @@
 import type { BusinessSettings } from "./settings";
 
 export type Insights = {
+  waiting?: { oldestMinutes:number; hourPlus:number; dayPlus:number; humanRequests:number };
   sample:number; pending:number; answered:number; medianMinutes:number|null;
   outboundCount:number; greetingPercent:number|null; questionPercent:number|null; averageLength:number|null;
   topics:{label:string;count:number}[];
