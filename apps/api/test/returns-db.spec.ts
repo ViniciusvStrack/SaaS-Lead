@@ -43,6 +43,12 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     expect((await other.api.returns()).items).toHaveLength(0);
     await expect(other.api.saveReturn(id,input)).rejects.toMatchObject({status:404});
     expect((await rep.api.returns()).items[0]).toMatchObject({id,version:1,assigneeId:rep.id});
+    const second = (await owner.api.list()).items[0]!.id;
+    expect((await owner.api.returns(second)).workload).toEqual({[rep.id]:{pending:1,overdue:0}});
+    expect((await owner.api.returns(id)).workload).toEqual({[rep.id]:{pending:0,overdue:0}});
+    expect(await rep.api.returns(second)).not.toHaveProperty("workload");
+    await db.opportunity.update({where:{id},data:{followUpAt:new Date(0)}});
+    expect((await owner.api.returns(second)).workload).toEqual({[rep.id]:{pending:1,overdue:1}});
     await rep.api.saveReturn(id,{expectedVersion:1,complete:true});
     await rep.api.saveReturn(id,{...input,expectedVersion:2});
     await owner.api.outcome(id,{expectedStatus:"OPEN",status:"WON"});

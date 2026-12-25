@@ -1,7 +1,8 @@
 export type ReturnsData = {
   viewerId: string;
   canDelegate: boolean;
-  members: {userId:string; name:string}[];
+  members: {userId:string; name:string;agent?:boolean}[];
+  workload?:Record<string,{pending:number;overdue:number}>;
   items: {id:string;contactName:string;assigneeId:string;dueAt:string;note:string;version:number}[];
   version?: number;
 };

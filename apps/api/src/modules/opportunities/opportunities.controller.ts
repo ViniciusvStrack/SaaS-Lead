@@ -85,12 +85,29 @@ export class OpportunitiesController {
     if (id && !rows.length) throw new NotFoundException("Open opportunity not found");
     const members = await this.database.organizationMember.findMany({
       where: { organizationId, status: "ACTIVE", user: { status: "ACTIVE" }, ...(canDelegate ? {} : { userId: { in: [viewerId, ...rows.flatMap(row => row.followUpAssigneeId ? [row.followUpAssigneeId] : [])] } }) },
-      select: { userId: true, user: { select: { name: true } } },
+      select: { userId: true, role: true, user: { select: { name: true } } },
     });
+    const workload: Record<string,{pending:number; overdue:number}> = {};
+    if (canDelegate && id) {
+      const agents = members.filter(member => member.role === "AGENT").map(member => member.userId);
+      for (const agent of agents) workload[agent] = {pending:0, overdue:0};
+      const where = { organizationId, status:"OPEN", id:{not:id}, followUpAssigneeId:{in:agents} };
+      const now = new Date();
+      const pending = this.database.opportunity.groupBy({
+        by:["followUpAssigneeId"], where:{...where,followUpAt:{not:null}}, _count:{_all:true}
+      });
+      const overdue = this.database.opportunity.groupBy({
+        by:["followUpAssigneeId"], where:{...where,followUpAt:{lt:now}}, _count:{_all:true}
+      });
+      const [all, late] = await this.database.$transaction([pending, overdue], {isolationLevel:"RepeatableRead"});
+      for (const row of all) if (row.followUpAssigneeId) workload[row.followUpAssigneeId]!.pending = row._count._all;
+      for (const row of late) if (row.followUpAssigneeId) workload[row.followUpAssigneeId]!.overdue = row._count._all;
+    }
     return {
       viewerId, canDelegate,
+      ...(canDelegate && id ? {workload} : {}),
       ...(id ? { version: rows[0]!.followUpVersion } : {}),
-      members: members.map(({ userId, user }) => ({ userId, name: user.name })),
+      members: members.map(({ userId, user, role }) => ({ userId, name: user.name, ...(canDelegate && id ? {agent:role==="AGENT"} : {}) })),
       items: rows.flatMap((row) => {
         const { followUpAt, followUpAssigneeId, followUpNote } = row;
         if (!followUpAt || !followUpAssigneeId || !followUpNote) return [];

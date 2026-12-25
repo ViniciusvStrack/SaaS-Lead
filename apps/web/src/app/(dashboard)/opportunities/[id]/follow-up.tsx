@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ReturnsData } from "../../../../lib/returns";
 import "./follow-up.css";
+import {suggestOwner} from "../../../../lib/return-load";
 
 function brasilia(ms:number) {
   return new Date(ms-3*3600000).toISOString().slice(0,16);
@@ -11,6 +12,7 @@ function brasilia(ms:number) {
 export function FollowUp({data,id}:{data:ReturnsData;id:string}){
   const router=useRouter();
   const existing=data.items[0];
+  const suggested=suggestOwner(data);
   const registered=data.members.some(m=>m.userId===existing?.assigneeId);
   const [owner,setOwner]=useState(registered && existing ? existing.assigneeId : data.viewerId);
   const [when,setWhen]=useState(existing?brasilia(Date.parse(existing.dueAt)):"");
@@ -44,7 +46,14 @@ export function FollowUp({data,id}:{data:ReturnsData;id:string}){
     <form onSubmit={e=>{e.preventDefault();void save(false)}}>
       {existing&&!registered&&<p role="alert">O responsável anterior está indisponível. Escolha quem vai assumir.</p>}
       <label>Próxima ação<textarea required maxLength={300} rows={2} placeholder="Ex. Confirmar a proposta e combinar a entrega" value={note} onChange={e=>setNote(e.target.value)}/></label>
-      <label>Responsável<select value={owner} disabled={!data.canDelegate} onChange={e=>setOwner(e.target.value)}>{data.members.filter(m=>data.canDelegate||m.userId===data.viewerId).map(m=><option value={m.userId} key={m.userId}>{m.name}{m.userId===data.viewerId?" (você)":""}</option>)}</select></label>
+      {suggested && <fieldset disabled={busy}>
+        <legend>Distribuir retornos</legend>
+        <p>{suggested.length?"Menor fila entre atendentes sem atrasos. Confirme a disponibilidade antes de salvar.":"Todos os atendentes têm atrasos. Revise a fila antes de delegar."}</p>
+        {suggested.map(member=><button type="button" key={member.userId} aria-pressed={owner===member.userId}
+          onClick={()=>setOwner(member.userId)}>{member.name} · {data.workload?.[member.userId]?.pending} pendentes</button>)}
+        <small>Considera os outros retornos em aberto no momento da consulta. A seleção só muda a atribuição ao salvar.</small>
+      </fieldset>}
+      <label>Responsável<select value={owner} disabled={!data.canDelegate} onChange={e=>setOwner(e.target.value)}>{data.members.filter(m=>data.canDelegate||m.userId===data.viewerId).map(m=><option value={m.userId} key={m.userId}>{m.name}{data.workload?.[m.userId] && ` · ${data.workload[m.userId]!.pending} pendentes, ${data.workload[m.userId]!.overdue} vencidos`}{m.userId===data.viewerId?" (você)":""}</option>)}</select></label>
       <label>Data e hora<input required type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)}/></label>
       <div className="sales-actions">
         <button type="button" onClick={()=>setWhen(brasilia(Date.now()+3600000))}>Em 1 hora</button>
