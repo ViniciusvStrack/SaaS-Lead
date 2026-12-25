@@ -1,3 +1,4 @@
+import {isLossReason,lossReasons} from "../../../lib/loss";
 import Link from "next/link";
 import type { Report } from "./load";
 
@@ -25,6 +26,14 @@ export function Results({ result }: { result: Report }) {
       <article><span>Em aberto ou em andamento</span><strong>{active}</strong>
         <small>{overdue} com retorno vencido · {unscheduled} sem retorno marcado</small></article>
     </section>
+    {!!result.data.lossReasons?.length && <section className="activity-panel">
+      <h2>Por que as negociações foram perdidas?</h2>
+      <p>Até 100 oportunidades perdidas, por atualização mais recente. Motivos registrados pela equipe.</p>
+      {result.data.lossReasons.map(({code,count})=>{
+        const [label,tip]=isLossReason(code)?lossReasons[code]:["Não informado","Registre o motivo ao encerrar uma negociação quando houver evidência."];
+        return <div key={code} className="activity-event"><i/><span><b>{label} · {count}</b>{tip}</span></div>;
+      })}
+    </section>}
     <section className="activity-panel">
       <h2>Negociações para revisar</h2>
       {active === 0 && <p>Nenhuma negociação ativa.</p>}

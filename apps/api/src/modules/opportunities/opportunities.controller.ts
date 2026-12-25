@@ -6,6 +6,8 @@ import { PrismaOpportunityRead } from "./prisma-opportunity.read.js";
 
 import { clearReturn, parseReturn, uuid } from "./return-input.js";
 
+const reasons = ["PRICE","TIMING","COMPETITOR","DELAY","FIT","NO_REPLY"];
+
 @Controller("opportunities")
 export class OpportunitiesController {
   constructor(
@@ -40,7 +42,7 @@ export class OpportunitiesController {
     const now = new Date();
     const deals = this.database.opportunity;
     const totals = deals.groupBy({ by: ["status"], where: { organizationId }, _count: { _all: true } });
-    const [groups, amounts, overdue, unscheduled, review] = await this.database.$transaction([
+    const [groups, amounts, overdue, unscheduled, review, losses] = await this.database.$transaction([
       totals,
       deals.aggregate({
         where: { organizationId, status: "WON", knownValue: { gte: 0 } },
@@ -53,9 +55,21 @@ export class OpportunitiesController {
         orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { detectedAt: "asc" }, { id: "asc" }],
         select: { id: true, followUpAt: true, conversation: { select: { contact: { select: { displayName: true } } } } },
       }),
+      deals.findMany({
+        where: {organizationId,status:"LOST"}, orderBy:[{updatedAt:"desc"},{id:"desc"}], take:100,
+        select:{events:{where:{organizationId,type:"STATUS_CHANGED"},orderBy:[{occurredAt:"desc"},{id:"desc"}],take:1,select:{metadata:true}}}
+      }),
     ], { isolationLevel: "RepeatableRead" });
+    const counts = new Map<string,number>();
+    for (const row of losses) {
+      const meta = row.events[0]?.metadata;
+      const code = meta && typeof meta === "object" && !Array.isArray(meta) && meta.status === "LOST" ? meta.lossReason : null;
+      const label = typeof code === "string" && reasons.includes(code) ? code : "UNKNOWN";
+      counts.set(label,(counts.get(label) ?? 0)+1);
+    }
     const count = (status: string) => groups.find(row => row.status === status)?._count._all ?? 0;
     return {
+      lossReasons: Array.from(counts,([code,count])=>({code,count})).sort((a,b)=>b.count-a.count),
       total: groups.reduce((sum, row) => sum + row._count._all, 0),
       won: count("WON"), lost: count("LOST"), active: count("OPEN") + count("IN_PROGRESS"),
       amount: amounts._sum.knownValue?.toFixed(2) ?? null, priced: amounts._count.knownValue,
@@ -181,11 +195,15 @@ export class OpportunitiesController {
     const context = await this.context(cookie);
     this.authorization.require("message.approve", context);
     const { organizationId, userId } = context;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 2 ||
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["status","expectedStatus","lossReason"].includes(key)) ||
         !("status" in body) || !("expectedStatus" in body)) {
       throw new BadRequestException("Expected status and expectedStatus");
     }
     const { status, expectedStatus } = body;
+    const lossReason = "lossReason" in body ? body.lossReason : undefined;
+    if (lossReason !== undefined && (status !== "LOST" || typeof lossReason !== "string" || !reasons.includes(lossReason))) {
+      throw new BadRequestException("Invalid loss reason");
+    }
     if (!isStatus(status) || !isStatus(expectedStatus) || (status === "OPEN") === (expectedStatus === "OPEN")) {
       throw new BadRequestException("Invalid opportunity transition");
     }
@@ -204,7 +222,7 @@ export class OpportunitiesController {
       await tx.opportunityEvent.create({
         data: {
           organizationId, opportunityId: id, type: "STATUS_CHANGED",
-          metadata: { actorUserId: userId, previousStatus: expectedStatus, status },
+          metadata: { actorUserId: userId, previousStatus: expectedStatus, status, ...(typeof lossReason==="string" ? {lossReason} : {}) },
         },
       });
       return { id, status };

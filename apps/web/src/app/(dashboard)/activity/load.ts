@@ -1,4 +1,5 @@
 export interface Summary {
+  lossReasons?:Array<{code:string;count:number}>;
   total:number; won:number; lost:number; active:number; priced:number;
   amount:string|null; overdue:number; unscheduled:number;
   review:Array<{id:string; contactName:string|null; timing:"missing"|"late"|"scheduled"}>;
@@ -23,6 +24,9 @@ export async function loadResults(token?:string, base?:string):Promise<Report>{
       || !Array.isArray(review) || review.length>5 || review.some(row=>typeof row.id!=="string" ||
         (row.contactName!==null && typeof row.contactName!=="string") ||
         !["late","missing","scheduled"].includes(row.timing))) return {status:"unavailable"};
+    if(data.lossReasons!==undefined && (!Array.isArray(data.lossReasons) ||
+      data.lossReasons.some(row=>typeof row.code!=="string" || !Number.isSafeInteger(row.count) || row.count<1) ||
+      data.lossReasons.reduce((sum,row)=>sum+row.count,0)!==Math.min(lost,100))) return {status:"unavailable"};
     return {status:"ready",data};
   } catch { return {status:"unavailable"}; }
 }

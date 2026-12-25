@@ -25,3 +25,9 @@ it("rejects inconsistent totals and does not cache private results",async()=>{
     expect((await loadResults("test","http://api")).status).toBe("unavailable");
   } finally {vi.unstubAllGlobals();}
 });
+it("offers a practical response to delays without rendering arbitrary labels",()=>{
+ const html=render(<Results result={{status:"ready",data:{...data,lost:2,active:51,lossReasons:[{code:"DELAY",count:1},{code:"private",count:1}]}}}/>);
+ expect(html).toContain("redistribua");
+ expect(html).toContain("Não informado");
+ expect(html).not.toContain("private");
+});

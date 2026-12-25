@@ -58,6 +58,14 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     await owner.api.outcome(id,{expectedStatus:"WON",status:"OPEN"});
     expect(await owner.api.results()).toMatchObject({won:0,active:52,amount:null});
     expect(await owner.api.returns(id)).toMatchObject({items:[],version:5});
+    await expect(owner.api.outcome(second,{expectedStatus:"OPEN",status:"LOST",lossReason:"private"})).rejects.toMatchObject({status:400});
+    await owner.api.outcome(second,{expectedStatus:"OPEN",status:"LOST",lossReason:"DELAY"});
+    expect((await owner.api.results()).lossReasons).toEqual([{code:"DELAY",count:1}]);
+    expect((await other.api.results()).lossReasons).toEqual([]);
+    await owner.api.outcome(second,{expectedStatus:"LOST",status:"OPEN"});
+    expect((await owner.api.results()).lossReasons).toEqual([]);
+    await owner.api.outcome(second,{expectedStatus:"OPEN",status:"LOST"});
+    expect((await owner.api.results()).lossReasons).toEqual([{code:"UNKNOWN",count:1}]);
     expect(await db.opportunityEvent.count({where:{opportunityId:id}})).toBe(5);
   } finally { await db.$disconnect(); }
 },20000);

@@ -16,3 +16,10 @@ it("blocks cross origin writes and invalid transitions",async()=>{
  expect((await send({...body,expectedStatus:"LOST"})).status).toBe(400);
  expect(fetch).not.toHaveBeenCalled();
 });
+it("only forwards predefined reasons on losses",async()=>{
+ expect((await send({...body,lossReason:"PRICE"})).status).toBe(400);
+ expect((await send({...body,status:"LOST",lossReason:"private text"})).status).toBe(400);
+ expect(fetch).not.toHaveBeenCalled();
+ await send({...body,status:"LOST",lossReason:"PRICE"});
+ expect(fetch).toHaveBeenCalledWith(expect.any(String),expect.objectContaining({body:JSON.stringify({status:"LOST",expectedStatus:"OPEN",lossReason:"PRICE"})}));
+});
