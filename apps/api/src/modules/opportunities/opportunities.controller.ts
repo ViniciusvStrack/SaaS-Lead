@@ -31,6 +31,42 @@ export class OpportunitiesController {
     return this.opportunities.list((await this.context(cookie)).organizationId);
   }
 
+  @Get("results")
+  async results(@Headers("cookie") cookie?: string) {
+    const context = await this.context(cookie);
+    this.authorization.require("conversation.read", context);
+    const { organizationId } = context;
+    const active = { organizationId, status: { in: ["OPEN", "IN_PROGRESS"] } };
+    const now = new Date();
+    const deals = this.database.opportunity;
+    const totals = deals.groupBy({ by: ["status"], where: { organizationId }, _count: { _all: true } });
+    const [groups, amounts, overdue, unscheduled, review] = await this.database.$transaction([
+      totals,
+      deals.aggregate({
+        where: { organizationId, status: "WON", knownValue: { gte: 0 } },
+        _sum: { knownValue: true }, _count: { knownValue: true },
+      }),
+      deals.count({ where: { ...active, followUpAt: { lt: now } } }),
+      deals.count({ where: { ...active, followUpAt: null } }),
+      deals.findMany({
+        where: active, take: 5,
+        orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { detectedAt: "asc" }, { id: "asc" }],
+        select: { id: true, followUpAt: true, conversation: { select: { contact: { select: { displayName: true } } } } },
+      }),
+    ], { isolationLevel: "RepeatableRead" });
+    const count = (status: string) => groups.find(row => row.status === status)?._count._all ?? 0;
+    return {
+      total: groups.reduce((sum, row) => sum + row._count._all, 0),
+      won: count("WON"), lost: count("LOST"), active: count("OPEN") + count("IN_PROGRESS"),
+      amount: amounts._sum.knownValue?.toFixed(2) ?? null, priced: amounts._count.knownValue,
+      overdue, unscheduled,
+      review: review.map(row => ({
+        id: row.id, contactName: row.conversation.contact.displayName,
+        timing: !row.followUpAt ? "missing" : row.followUpAt < now ? "late" : "scheduled",
+      })),
+    };
+  }
+
   @Get("returns")
   async returns(@Query("opportunityId") opportunityId?: string, @Headers("cookie") cookie?: string) {
     const context = await this.context(cookie);

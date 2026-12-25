@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { loadOpportunities } from "../../../lib/opportunities";
+import { loadResults } from "./load";
 import { Results } from "./results";
 import "./activity.css";
 
 export default async function ActivityPage() {
   const token = (await cookies()).get("saas_lead_session")?.value;
-  const result = await loadOpportunities(token, process.env.API_BASE_URL);
+  const result = await loadResults(token, process.env.API_BASE_URL);
   const email = process.env.VITRACY_CONTACT_EMAIL?.trim();
   const contact = email && /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email) ? "mailto:"+email : null;
   return <main className="activity-page">

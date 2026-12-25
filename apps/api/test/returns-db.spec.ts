@@ -33,6 +33,8 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     const {id} = await db.opportunity.create({data:{...base,deduplicationKey:key,detectedAt:new Date(0)}});
     await db.opportunity.createMany({data:Array.from({length:51},(_,i)=>({...base,deduplicationKey:key+i}))});
     expect((await owner.api.list()).items.some(row=>row.id===id)).toBe(false);
+    expect(await owner.api.results()).toMatchObject({ total:52, active:52, unscheduled:52, amount:null });
+    expect(await other.api.results()).toMatchObject({ total:0, review:[], priced:0 });
     const input = {assigneeId:rep.id,note:"Revisar prazo",expectedVersion:0,dueAt:new Date(Date.now()+3600000).toISOString()};
     await expect(owner.api.saveReturn(id,{...input,assigneeId:other.id})).rejects.toMatchObject({status:400});
     const attempts = await Promise.allSettled([owner.api.saveReturn(id,input),owner.api.saveReturn(id,input)]);
@@ -45,7 +47,10 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     await rep.api.saveReturn(id,{...input,expectedVersion:2});
     await owner.api.outcome(id,{expectedStatus:"OPEN",status:"WON"});
     expect((await rep.api.returns()).items).toHaveLength(0);
+    await db.opportunity.update({where:{id}, data:{knownValue:"10.09"}});
+    expect(await owner.api.results()).toMatchObject({won:1,active:51,priced:1,amount:"10.09"});
     await owner.api.outcome(id,{expectedStatus:"WON",status:"OPEN"});
+    expect(await owner.api.results()).toMatchObject({won:0,active:52,amount:null});
     expect(await owner.api.returns(id)).toMatchObject({items:[],version:5});
     expect(await db.opportunityEvent.count({where:{opportunityId:id}})).toBe(5);
   } finally { await db.$disconnect(); }
