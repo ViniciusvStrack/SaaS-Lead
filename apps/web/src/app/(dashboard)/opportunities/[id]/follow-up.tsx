@@ -14,7 +14,7 @@ export function FollowUp({data,id}:{data:ReturnsData;id:string}){
   const existing=data.items[0];
   const suggested=suggestOwner(data);
   const registered=data.members.some(m=>m.userId===existing?.assigneeId);
-  const [owner,setOwner]=useState(registered && existing ? existing.assigneeId : data.viewerId);
+  const [owner,setOwner]=useState(registered && existing ? existing.assigneeId : existing && data.canDelegate ? "" : data.viewerId);
   const [when,setWhen]=useState(existing?brasilia(Date.parse(existing.dueAt)):"");
   const [note,setNote]=useState(existing?.note??"");
   const [message,setMessage]=useState("");
@@ -53,7 +53,7 @@ export function FollowUp({data,id}:{data:ReturnsData;id:string}){
           onClick={()=>setOwner(member.userId)}>{member.name} · {data.workload?.[member.userId]?.pending} pendentes</button>)}
         <small>Considera os outros retornos em aberto no momento da consulta. A seleção só muda a atribuição ao salvar.</small>
       </fieldset>}
-      <label>Responsável<select value={owner} disabled={!data.canDelegate} onChange={e=>setOwner(e.target.value)}>{data.members.filter(m=>data.canDelegate||m.userId===data.viewerId).map(m=><option value={m.userId} key={m.userId}>{m.name}{data.workload?.[m.userId] && ` · ${data.workload[m.userId]!.pending} pendentes, ${data.workload[m.userId]!.overdue} vencidos`}{m.userId===data.viewerId?" (você)":""}</option>)}</select></label>
+      <label>Responsável<select required value={owner} disabled={!data.canDelegate} onChange={e=>setOwner(e.target.value)}>{existing && !registered && <option value="">Selecione um novo responsável</option>}{data.members.filter(m=>data.canDelegate||m.userId===data.viewerId).map(m=><option value={m.userId} key={m.userId}>{m.name}{data.workload?.[m.userId] && ` · ${data.workload[m.userId]!.pending} pendentes, ${data.workload[m.userId]!.overdue} vencidos`}{m.userId===data.viewerId?" (você)":""}</option>)}</select></label>
       <label>Data e hora<input required type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)}/></label>
       <div className="sales-actions">
         <button type="button" onClick={()=>setWhen(brasilia(Date.now()+3600000))}>Em 1 hora</button>

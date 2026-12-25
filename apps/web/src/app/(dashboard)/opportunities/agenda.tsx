@@ -21,6 +21,9 @@ export function Agenda({ data }: { data: ReturnsData }) {
   }, []);
 
   const names = new Map(data.members.map(member => [member.userId, member.name]));
+  const orphaned = data.canDelegate ? data.items
+    .filter(item => !names.has(item.assigneeId))
+    .sort((a,b) => Date.parse(a.dueAt) - Date.parse(b.dueAt)) : [];
   const groups: Record<ReturnType<typeof classifyReturn>, ReturnsData["items"]> = {
     Atrasados: [], Hoje: [], Futuros: [],
   };
@@ -42,6 +45,15 @@ export function Agenda({ data }: { data: ReturnsData }) {
           <button type="button" aria-pressed={team} onClick={() => setTeam(true)}>Equipe</button>
         </div>
       </header>
+      {orphaned.length > 0 && <section aria-label="Retornos sem responsável ativo">
+        <h3>Redistribuir retornos ({orphaned.length})</h3>
+        <p>O responsável anterior está indisponível. Abra cada negociação e confirme quem vai continuar o atendimento.</p>
+        <ul>{orphaned.slice(0,5).map(item=><li key={item.id}>
+          <Link prefetch={false} href={"/opportunities/"+encodeURIComponent(item.id)}>{item.contactName}</Link>
+          {" · "}<time dateTime={item.dueAt}>{formatReturn(item.dueAt)}</time>
+        </li>)}</ul>
+        {orphaned.length>5 && <small>Mostrando os cinco prazos mais antigos. Veja os demais em Equipe.</small>}
+      </section>}
       {now === null ? <p>Carregando agenda…</p> : (
         <div className="return-columns">
           {Object.entries(groups).map(([label, items]) => (
