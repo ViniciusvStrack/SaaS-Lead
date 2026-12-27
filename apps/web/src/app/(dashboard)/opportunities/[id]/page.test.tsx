@@ -19,3 +19,11 @@ describe("opportunity detail", () => {
     expect(html).not.toContain("Aprovar e enviar");
   });
 });
+it.each([["90","10,00 abaixo"],["100","igual à estimativa"],["120","20,00 acima"],["0","100,00 abaixo"],[null,"Não informado"]])("compares closing amount %s with the estimate", (wonValue,expected)=>{
+  const html=renderToStaticMarkup(<OpportunityDetailView result={{status:"ready",item:{
+    id:"won",contactName:"Ana",type:"QUOTE_ABANDONED",priority:"HIGH",status:"WON",knownValue:"100",wonValue:wonValue??null,ruleVersion:"v1",evidence:[]
+  }}}/>);
+  expect(html).toContain(expected!);
+  expect(html).not.toContain("Proposta sem retorno");
+  expect(html).toContain("não confirma o recebimento");
+});

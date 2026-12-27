@@ -53,6 +53,10 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     expect((await other.api.search({...search,organizationId})).items).toEqual([]);
     expect((await owner.api.search({...search,query:"%%"})).items).toEqual([]);
     await expect(owner.api.search({query:"",status:"ALL"})).rejects.toMatchObject({status:400});
+    await db.contact.update({where:{id:contact.id},data:{displayName:"Loja_10%"}});
+    expect((await owner.api.search({...search,query:"_10%"})).items).toHaveLength(50);
+    expect((await owner.api.search({...search,query:"Loja_11%"})).items).toEqual([]);
+    await db.contact.update({where:{id:contact.id},data:{displayName:"Loja de teste"}});
     const input = {assigneeId:rep.id,note:"Revisar prazo",expectedVersion:0,dueAt:new Date(Date.now()+3600000).toISOString()};
     await expect(owner.api.saveReturn(id,{...input,assigneeId:other.id})).rejects.toMatchObject({status:400});
     const attempts = await Promise.allSettled([owner.api.saveReturn(id,input),owner.api.saveReturn(id,input)]);
@@ -72,6 +76,8 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     await db.opportunity.update({where:{id},data:{knownValue:"999.99"}});
     await owner.api.outcome(id,{expectedStatus:"OPEN",status:"WON",wonValue:"10.09"});
     expect((await rep.api.returns()).items).toHaveLength(0);
+    expect(await owner.api.find(id)).toMatchObject({knownValue:"999.99",wonValue:"10.09"});
+    await expect(other.api.find(id)).rejects.toMatchObject({status:404});
     expect((await owner.api.results()).amount).toBe("10.09");
     expect(await owner.api.results()).toMatchObject({won:1,active:51,priced:1,amount:"10.09"});
     await owner.api.outcome(id,{expectedStatus:"WON",status:"OPEN"});

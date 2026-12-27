@@ -15,6 +15,7 @@ export function cents(value: string | null) {
 export function money(amount:number|null) {
   return amount === null ? "Não informado" : (amount/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 }
+const displayedValue = (item:OpportunityItem) => cents(item.status==="WON" ? item.wonValue??null : item.knownValue)??-1;
 const rank = (item:OpportunityItem) => ["LOW","MEDIUM","HIGH","URGENT"].indexOf(item.priority);
 const date = (item:OpportunityItem) => Date.parse(item.detectedAt ?? "") || Number.MAX_SAFE_INTEGER;
 const normalize = (text:string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
@@ -25,7 +26,7 @@ export function selectQueue(items:OpportunityItem[], stage:keyof typeof stages, 
     .sort((a,b)=>{
       const wait = date(a)-date(b);
       const priority = rank(b)-rank(a);
-      const value = (cents(b.knownValue)??-1)-(cents(a.knownValue)??-1);
+      const value = displayedValue(b)-displayedValue(a);
       return sort==="value" ? value || priority || wait : sort==="oldest" ? wait || priority : priority || wait || value;
     });
 }

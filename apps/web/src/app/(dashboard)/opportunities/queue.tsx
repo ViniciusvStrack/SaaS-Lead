@@ -34,7 +34,7 @@ export function Queue({items}:{items:OpportunityItem[]}) {
         {rows.map(i=><div role="row" className="sales-row" key={i.id}>
           <span role="cell"><Link href={"/opportunities/"+encodeURIComponent(i.id)}>{i.contactName||"Contato sem nome"}</Link><small>{stageName(i.status)}{i.detectedAt && Number.isFinite(Date.parse(i.detectedAt)) ? " · "+new Date(i.detectedAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"}) : ""}</small></span>
           <span role="cell">{kinds[i.type]??"Outro sinal"}<small>{i.evidence.find(v=>v.trim())?.slice(0,180)||"Evidência indisponível"}</small></span>
-          <strong role="cell">{money(cents(i.knownValue))}</strong><span role="cell" data-priority={i.priority}>{priorities[i.priority]??"Não definida"}</span>
+          <strong role="cell">{i.status==="WON" ? <>Fechado · {money(cents(i.wonValue ?? null))}</> : money(cents(i.knownValue))}</strong><span role="cell" data-priority={i.priority}>{priorities[i.priority]??"Não definida"}</span>
         </div>)}
       </div>}
     </>}

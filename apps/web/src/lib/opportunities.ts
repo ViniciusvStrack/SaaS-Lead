@@ -4,6 +4,7 @@ export interface OpportunityItem {
   type: string;
   priority: string;
   status: string;
+  wonValue?: string | null;
   knownValue: string | null;
   evidence: string[];
   detectedAt?: string;

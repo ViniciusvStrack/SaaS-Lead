@@ -21,7 +21,7 @@ export class PrismaOpportunityRead {
   }
 
   async search(organizationId:string,query:string,status:string,after?:string) {
-    const escaped = query.replace(/[\\%_]/g,"\\  async find(organizationId");
+    const escaped = query.replace(/[\\%_]/g, character => "\\" + character);
     const digits = /^[+\d\s().-]+$/.test(query) ? query.replace(/\D/g,"") : "";
     const filter = {
       organizationId, ...(status==="ALL"?{}:{status}),
@@ -64,6 +64,7 @@ function toView(row: {
   type: string;
   priority: string;
   status: string;
+  wonValue: { toString(): string } | null;
   knownValue: { toString(): string } | null;
   evidence: unknown;
   ruleVersion: string;
@@ -80,6 +81,7 @@ function toView(row: {
     type: row.type,
     priority: row.priority,
     status: row.status,
+    wonValue: row.status === "WON" ? row.wonValue?.toString() ?? null : null,
     knownValue: row.knownValue?.toString() ?? null,
     evidence: Array.isArray(row.evidence) ? row.evidence.filter((item): item is string => typeof item === "string") : [],
     ruleVersion: row.ruleVersion,
