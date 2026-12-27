@@ -30,6 +30,8 @@ integration("PrismaOpportunityRuntime", () => {
     expect(opportunities).toHaveLength(1);
     expect(opportunities[0]).toMatchObject({ type: "COMPANY_NO_RESPONSE", priority: "URGENT", status: "OPEN", knownValue: null });
     expect(opportunities[0]?.events).toHaveLength(1);
+    await database.consentRecord.create({data:{organizationId:organization.id,contactId:contact.id,status:"REVOKED",source:"test",capturedAt:new Date()}});
+    expect(await runtime.process({organizationId:organization.id,conversationId:conversation.id})).toEqual([]);
   });
 
   it("does not create an opportunity for a missing tenant conversation", async () => {

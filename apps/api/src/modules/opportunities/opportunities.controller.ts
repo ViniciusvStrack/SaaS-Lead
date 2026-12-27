@@ -236,7 +236,9 @@ export class OpportunitiesController {
     return this.database.$transaction(async (tx) => {
       const where = { id, organizationId };
       const changed = await tx.opportunity.updateMany({
-        where: { ...where, status: expectedStatus },
+        where: { ...where, status: expectedStatus, ...(status==="OPEN" ? {
+          conversation:{ contact:{ consentRecords:{none:{organizationId,channel:"WHATSAPP",status:"REVOKED"}} } }
+        } : {}) },
         data: { status, wonValue: typeof wonValue==="string" ? wonValue : null, ...clearReturn },
       });
       if (!changed.count) {

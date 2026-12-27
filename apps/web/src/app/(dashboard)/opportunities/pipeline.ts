@@ -7,7 +7,7 @@ export const kinds: Record<string,string> = {
   LEAD_GHOSTED: "Conversa parada",
 };
 export const priorities: Record<string,string> = { URGENT:"Urgente", HIGH:"Alta", MEDIUM:"Média", LOW:"Baixa" };
-export const stageName = (status:string) => status === "WON" ? "Ganha" : status === "LOST" ? "Perdida" : status === "OPEN" ? "Em aberto" : "Outro estado";
+export const stageName = (status:string) => status === "SUPPRESSED" ? "Contato suspenso" : status === "WON" ? "Ganha" : status === "LOST" ? "Perdida" : status === "OPEN" ? "Em aberto" : "Outro estado";
 export function cents(value: string | null) {
   if (!value || !/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) return null;
   return Math.round(Number(value)*100);

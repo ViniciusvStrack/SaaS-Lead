@@ -1,3 +1,4 @@
+import { requestsStop } from "./stop-request.js";
 import type { DatabaseClient } from "@saas-lead/database";
 import type { ConversationSnapshot, InboundMessageEvent, OrganizationId } from "@saas-lead/contracts";
 import type { ConversationStore, StoredInboundWebhook } from "./normalize-inbound.processor.js";
@@ -41,6 +42,27 @@ export class PrismaConversationStore implements ConversationStore {
         update: {},
       });
       await transaction.message.create({ data: { organizationId: event.organizationId, conversationId: conversation.id, webhookEventId: event.webhookEventId, externalMessageId: event.externalMessageId, direction: "INBOUND", body: event.body, occurredAt: event.occurredAt } });
+      if (requestsStop(event.body)) {
+        const organizationId = event.organizationId;
+        const contactId = contact.id;
+        await transaction.consentRecord.create({data:{
+          organizationId, contactId, channel:"WHATSAPP", status:"REVOKED", source:"INBOUND_STOP",
+          capturedAt:event.occurredAt, revokedAt:event.occurredAt
+        }});
+        const targets = await transaction.opportunity.findMany({
+          where:{organizationId,conversation:{organizationId,contactId},status:{in:["OPEN","IN_PROGRESS"]}},
+          select:{id:true}
+        });
+        if(targets.length) {
+          await transaction.opportunity.updateMany({
+            where:{organizationId,id:{in:targets.map(row=>row.id)},status:{in:["OPEN","IN_PROGRESS"]}},
+            data:{status:"SUPPRESSED",followUpAt:null,followUpNote:null,followUpAssigneeId:null,followUpVersion:{increment:1}}
+          });
+          await transaction.opportunityEvent.createMany({data:targets.map(row=>({
+            organizationId,opportunityId:row.id,type:"CONTACT_OPTED_OUT"
+          }))});
+        }
+      }
       if (!conversation.lastMessageAt || event.occurredAt >= conversation.lastMessageAt) {
         conversation = await transaction.conversation.update({ where: { id: conversation.id }, data: { lastMessageBody: event.body, lastMessageAt: event.occurredAt } });
       }

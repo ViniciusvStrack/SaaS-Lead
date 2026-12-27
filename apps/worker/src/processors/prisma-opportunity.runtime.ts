@@ -23,13 +23,21 @@ export class PrismaOpportunityRuntime {
     const lastInboundAt = messages.find((message) => message.direction === "INBOUND")?.occurredAt;
     const lastOutboundAt = messages.find((message) => message.direction === "OUTBOUND")?.occurredAt;
     const candidates = this.engine.detect({ organizationId: job.organizationId, conversationId: job.conversationId, analysis: { intent: signals.intent, stage: signals.stage, urgency: signals.urgency }, now: this.now(), ...(lastInboundAt ? { lastInboundAt } : {}), ...(lastOutboundAt ? { lastOutboundAt } : {}) });
+    const accepted: OpportunityCandidate[] = [];
     for (const candidate of candidates) {
-      await this.database.$transaction(async (transaction) => {
+      const permitted = await this.database.$transaction(async (transaction) => {
+        const revoked = await transaction.consentRecord.findFirst({
+          where:{organizationId:job.organizationId,contactId:conversation.contactId,channel:"WHATSAPP",status:"REVOKED"},
+          select:{id:true}
+        });
+        if(revoked) return false;
         const existing = await transaction.opportunity.findUnique({ where: { organizationId_deduplicationKey: { organizationId: job.organizationId, deduplicationKey: candidate.deduplicationKey } } });
-        if (existing) return;
+        if (existing) return true;
         await transaction.opportunity.create({ data: { organizationId: job.organizationId, conversationId: job.conversationId, deduplicationKey: candidate.deduplicationKey, type: candidate.type, priority: candidate.priority, knownValue: candidate.knownValue, ruleVersion: candidate.ruleVersion, evidence: candidate.evidence, events: { create: { type: "DETECTED" } } } });
+        return true;
       }, { isolationLevel: "Serializable" });
+      if(permitted) accepted.push(candidate);
     }
-    return candidates;
+    return accepted;
   }
 }

@@ -95,6 +95,8 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     expect((await owner.api.results()).lossReasons).toEqual([]);
     await owner.api.outcome(second,{expectedStatus:"OPEN",status:"LOST"});
     expect((await owner.api.results()).lossReasons).toEqual([{code:"UNKNOWN",count:1}]);
+    await db.consentRecord.create({data:{organizationId,contactId:contact.id,status:"REVOKED",source:"test",capturedAt:new Date()}});
+    await expect(owner.api.outcome(second,{expectedStatus:"LOST",status:"OPEN"})).rejects.toMatchObject({status:409});
     expect(await db.opportunityEvent.count({where:{opportunityId:id}})).toBe(5);
   } finally { await db.$disconnect(); }
 },20000);

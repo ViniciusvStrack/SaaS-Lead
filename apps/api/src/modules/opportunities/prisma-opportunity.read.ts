@@ -72,7 +72,7 @@ function toView(row: {
   conversation: { contact: { displayName: string | null; externalContactId: string } };
   suggestions: Array<{ content: string; editedContent: string | null; status: string; createdAt: Date }>;
 }) {
-  const suggestion = row.suggestions[0];
+  const suggestion = row.status==="SUPPRESSED" ? undefined : row.suggestions[0];
   return {
     id: row.id,
     organizationId: row.organizationId,

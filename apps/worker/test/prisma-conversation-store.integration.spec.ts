@@ -54,6 +54,24 @@ integration("PrismaConversationStore", () => {
     await expect(database.webhookEvent.findUnique({ where: { id: webhookEventId }, select: { status: true, attempts: true } })).resolves.toEqual({ status: "PROCESSED", attempts: 2 });
   });
 
+  it("suppresses active follow-ups once on repeated STOP and preserves wins",async()=>{
+    const processor = new NormalizeInboundProcessor(new PrismaConversationStore(database));
+    await processor.process({webhookEventId,organizationId});
+    const conversation=await database.conversation.findFirstOrThrow({where:{organizationId}});
+    const base={organizationId,conversationId:conversation.id,priority:"HIGH",type:"QUOTE_ABANDONED",ruleVersion:"test",evidence:[]};
+    const open=await database.opportunity.create({data:{...base,deduplicationKey:"open",followUpAt:new Date(),followUpAssigneeId:randomUUID(),followUpNote:"call"}});
+    await database.opportunity.create({data:{...base,deduplicationKey:"won",status:"WON"}});
+    const externalId=randomUUID();
+    const stop=await database.webhookEvent.create({data:{organizationId,numberId,externalId,payload:{
+      entry:[{changes:[{value:{messages:[{id:externalId,from:"5511999999999",timestamp:"1790852410",type:"text",text:{body:"STOP"}}]}}]}]
+    }}});
+    for(let i=0;i<2;i++) await processor.process({webhookEventId:stop.id,organizationId});
+    expect(await database.consentRecord.count({where:{organizationId,status:"REVOKED"}})).toBe(1);
+    expect(await database.opportunity.findUnique({where:{id:open.id}})).toMatchObject({status:"SUPPRESSED",followUpAt:null,followUpNote:null,followUpVersion:1});
+    expect(await database.opportunityEvent.count({where:{organizationId,type:"CONTACT_OPTED_OUT"}})).toBe(1);
+    expect(await database.opportunity.count({where:{organizationId,status:"WON"}})).toBe(1);
+  });
+
   it("does not load a webhook through another tenant", async () => {
     const store = new PrismaConversationStore(database);
 
