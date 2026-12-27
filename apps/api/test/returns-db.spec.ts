@@ -35,6 +35,15 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     expect((await owner.api.list()).items.some(row=>row.id===id)).toBe(false);
     expect(await owner.api.results()).toMatchObject({ total:52, active:52, unscheduled:52, amount:null });
     expect(await other.api.results()).toMatchObject({ total:0, review:[], priced:0 });
+    const first = await owner.api.list();
+    expect(first.items).toHaveLength(50);
+    const last = await owner.api.list(undefined,first.nextCursor);
+    expect(last.items).toHaveLength(2);
+    expect(last.items.at(-1)?.id).toBe(id);
+    expect(last.nextCursor).toBeUndefined();
+    expect(new Set([...first.items,...last.items].map(row=>row.id)).size).toBe(52);
+    await expect(other.api.list(undefined,first.nextCursor)).rejects.toMatchObject({status:404});
+    await expect(owner.api.list(undefined,"bad")).rejects.toMatchObject({status:400});
     const input = {assigneeId:rep.id,note:"Revisar prazo",expectedVersion:0,dueAt:new Date(Date.now()+3600000).toISOString()};
     await expect(owner.api.saveReturn(id,{...input,assigneeId:other.id})).rejects.toMatchObject({status:400});
     const attempts = await Promise.allSettled([owner.api.saveReturn(id,input),owner.api.saveReturn(id,input)]);

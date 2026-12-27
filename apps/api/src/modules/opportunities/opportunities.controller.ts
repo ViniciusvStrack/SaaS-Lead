@@ -29,8 +29,12 @@ export class OpportunitiesController {
   }
 
   @Get()
-  async list(@Headers("cookie") cookie?: string) {
-    return this.opportunities.list((await this.context(cookie)).organizationId);
+  async list(@Headers("cookie") cookie?: string, @Query("after") after?: string) {
+    const context = await this.context(cookie);
+    this.authorization.require("conversation.read", context);
+    const page = await this.opportunities.list(context.organizationId, after === undefined ? undefined : uuid(after));
+    if (!page) throw new NotFoundException("Page unavailable");
+    return page;
   }
 
   @Get("results")

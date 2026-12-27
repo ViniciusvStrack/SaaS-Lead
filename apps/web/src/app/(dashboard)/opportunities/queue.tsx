@@ -14,7 +14,7 @@ export function Queue({items}:{items:OpportunityItem[]}) {
   const rows=selectQueue(items,stage,kind,query,sort);
   const first=rows[0];
   return <div className="sales">
-    <p>Total de oportunidades carregadas — {items.length}. Resumo das 50 mais recentes, independente dos filtros.</p>
+    <p>Total de oportunidades carregadas — {items.length}. Resumo, busca e filtros desta página. A agenda inclui todos os retornos.</p>
     <section className="sales-summary" aria-label="Resumo do pipeline">
       <article>Em aberto<strong>{metrics.open}</strong>Prioridade urgente · {metrics.urgent}</article>
       <article>Valor conhecido em aberto<strong>{money(metrics.total)}</strong>{metrics.priced ? metrics.priced+" com valor registrado" : "Sem estimativa disponível"}</article>
@@ -28,7 +28,7 @@ export function Queue({items}:{items:OpportunityItem[]}) {
         <label>Ordenar por<select value={sort} onChange={e=>setSort(e.target.value)}><option value="priority">Prioridade e espera</option><option value="oldest">Detecção mais antiga</option><option value="value">Maior valor</option></select></label>
       </div>
       <p role="status">{rows.length} resultado(s) {stage==="OPEN" && first && <Link href={"/opportunities/"+encodeURIComponent(first.id)}>Revisar primeiro · {first.contactName || "Contato sem nome"} →</Link>}</p>
-      {!first ? <button onClick={()=>{setKind("");setQuery("");setStage("ALL")}}>Ver todas as oportunidades</button> :
+      {!first ? <button onClick={()=>{setKind("");setQuery("");setStage("ALL")}}>Ver todas desta página</button> :
       <div role="table" aria-label="Oportunidades comerciais">
         <div role="row" className="sales-row sales-heading">{["Contato","Motivo identificado","Valor conhecido","Prioridade"].map(t=><b role="columnheader" key={t}>{t}</b>)}</div>
         {rows.map(i=><div role="row" className="sales-row" key={i.id}>

@@ -3,14 +3,21 @@ import type { DatabaseClient } from "@saas-lead/database";
 export class PrismaOpportunityRead {
   constructor(private readonly database: DatabaseClient) {}
 
-  async list(organizationId: string) {
+  async list(organizationId: string, after?: string) {
+    const anchor = after ? await this.database.opportunity.findFirst({
+      where: { organizationId, id: after }, select: { id: true, detectedAt: true }
+    }) : null;
+    if (after && !anchor) return null;
     const rows = await this.database.opportunity.findMany({
-      where: { organizationId },
+      where: { organizationId, ...(anchor ? { OR: [
+        { detectedAt: { lt: anchor.detectedAt } },
+        { detectedAt: anchor.detectedAt, id: { lt: anchor.id } }
+      ] } : {}) },
       include: { conversation: { include: { contact: true } }, suggestions: { orderBy: { createdAt: "desc" }, take: 1 } },
       orderBy: [{ detectedAt: "desc" }, { id: "desc" }],
-      take: 50,
+      take: 51,
     });
-    return { items: rows.map(toView) };
+    return { items: rows.slice(0,50).map(toView), ...(rows.length>50 ? {nextCursor: rows[49]!.id} : {}) };
   }
 
   async find(organizationId: string, id: string) {

@@ -12,7 +12,7 @@ export interface OpportunityItem {
 }
 
 export type OpportunitiesResult =
-  | { status: "ready"; items: OpportunityItem[] }
+  | { status: "ready"; items: OpportunityItem[]; nextCursor?:string; older?:boolean }
   | { status: "unauthenticated" | "unavailable" };
 
 export type OpportunityResult =
@@ -23,15 +23,18 @@ function requestOptions(token: string): RequestInit {
   return { headers: { Cookie: `saas_lead_session=${encodeURIComponent(token)}` }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) };
 }
 
-export async function loadOpportunities(token: string | undefined, baseUrl: string | undefined, fetcher: typeof fetch = fetch): Promise<OpportunitiesResult> {
+export async function loadOpportunities(token: string | undefined, baseUrl: string | undefined, fetcher: typeof fetch = fetch, after?:string): Promise<OpportunitiesResult> {
   if (!token) return { status: "unauthenticated" };
   if (!baseUrl) return { status: "unavailable" };
   try {
-    const response = await fetcher(`${baseUrl.replace(/\/$/, "")}/opportunities`, requestOptions(token));
+    const cursor = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+    if(after!==undefined && (typeof after!=="string" || !cursor.test(after))) return {status:"unavailable"};
+    const response = await fetcher(baseUrl.replace(/\/$/,"")+"/opportunities"+(after?"?after="+after:""),requestOptions(token));
     if (response.status === 401) return { status: "unauthenticated" };
     if (!response.ok) return { status: "unavailable" };
-    const body = await response.json() as { items?: OpportunityItem[] };
-    return Array.isArray(body.items) ? { status: "ready", items: body.items } : { status: "unavailable" };
+    const body = await response.json() as { items?: OpportunityItem[]; nextCursor?:string };
+    if(body.nextCursor!==undefined && (!cursor.test(body.nextCursor) || body.nextCursor===after)) return {status:"unavailable"};
+    return Array.isArray(body.items) ? { status: "ready", items: body.items, ...(after?{older:true}:{}), ...(body.nextCursor?{nextCursor:body.nextCursor}:{}) } : { status: "unavailable" };
   } catch {
     return { status: "unavailable" };
   }
