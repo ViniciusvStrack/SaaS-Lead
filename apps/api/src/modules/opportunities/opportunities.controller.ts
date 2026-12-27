@@ -37,6 +37,23 @@ export class OpportunitiesController {
     return page;
   }
 
+  @Post("search")
+  @HttpCode(200)
+  async search(@Body() body:unknown, @Headers("cookie") cookie?:string) {
+    const context = await this.context(cookie);
+    this.authorization.require("conversation.read", context);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+      !("query" in body) || typeof body.query !== "string" || body.query.length>100 ||
+      !("status" in body) || typeof body.status !== "string" ||
+      !["OPEN","IN_PROGRESS","WON","LOST","ALL"].includes(body.status)) throw new BadRequestException("Invalid search");
+    const query = body.query.trim();
+    if ((query || body.status==="ALL") && query.length<2) throw new BadRequestException("Search too short");
+    const after = "after" in body ? uuid(body.after) : undefined;
+    const page = await this.opportunities.search(context.organizationId,query,body.status,after);
+    if (!page) throw new NotFoundException("Page unavailable");
+    return page;
+  }
+
   @Get("results")
   async results(@Headers("cookie") cookie?: string) {
     const context = await this.context(cookie);

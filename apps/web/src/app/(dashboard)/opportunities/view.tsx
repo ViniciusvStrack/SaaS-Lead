@@ -1,3 +1,4 @@
+import {HistorySearch} from "./history-search";
 import { Agenda } from "./agenda";
 import type { ReturnsData } from "../../../lib/returns";
 import { Queue } from "./queue";
@@ -13,6 +14,7 @@ export function OpportunitiesView({ result,agenda }: { result: OpportunitiesResu
     {result.status === "unavailable" && <p role="alert">Não foi possível carregar as oportunidades. <Link href="/opportunities">Tentar novamente</Link></p>}
     {result.status === "ready" && (agenda ? <Agenda data={agenda}/> : <p role="alert">Agenda indisponível. Atualize a página para conferir seus retornos.</p>)}
     {result.status === "ready" && <div id="historico">
+      <HistorySearch/>
       <Queue key={result.items[0]?.id ?? "empty"} items={result.items}/>
       <nav className="sales-actions" aria-label="Histórico de oportunidades">
         {result.older && <Link href="/opportunities#historico">Mais recentes</Link>}

@@ -44,6 +44,15 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     expect(new Set([...first.items,...last.items].map(row=>row.id)).size).toBe(52);
     await expect(other.api.list(undefined,first.nextCursor)).rejects.toMatchObject({status:404});
     await expect(owner.api.list(undefined,"bad")).rejects.toMatchObject({status:400});
+    const search={query:"LOJA DE TESTE",status:"OPEN"};
+    const matches=await owner.api.search(search);
+    expect(matches.items).toHaveLength(50);
+    expect(matches.items[0]).not.toHaveProperty("evidence");
+    expect((await owner.api.search({...search,after:matches.nextCursor})).items).toHaveLength(2);
+    await expect(other.api.search({...search,after:matches.nextCursor})).rejects.toMatchObject({status:404});
+    expect((await other.api.search({...search,organizationId})).items).toEqual([]);
+    expect((await owner.api.search({...search,query:"%%"})).items).toEqual([]);
+    await expect(owner.api.search({query:"",status:"ALL"})).rejects.toMatchObject({status:400});
     const input = {assigneeId:rep.id,note:"Revisar prazo",expectedVersion:0,dueAt:new Date(Date.now()+3600000).toISOString()};
     await expect(owner.api.saveReturn(id,{...input,assigneeId:other.id})).rejects.toMatchObject({status:400});
     const attempts = await Promise.allSettled([owner.api.saveReturn(id,input),owner.api.saveReturn(id,input)]);
@@ -69,6 +78,7 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     expect(await owner.api.returns(id)).toMatchObject({items:[],version:5});
     await expect(owner.api.outcome(second,{expectedStatus:"OPEN",status:"LOST",lossReason:"private"})).rejects.toMatchObject({status:400});
     await owner.api.outcome(second,{expectedStatus:"OPEN",status:"LOST",lossReason:"DELAY"});
+    expect((await owner.api.search({query:"",status:"LOST"})).items.map(row=>row.id)).toEqual([second]);
     expect((await owner.api.results()).lossReasons).toEqual([{code:"DELAY",count:1}]);
     expect((await other.api.results()).lossReasons).toEqual([]);
     await owner.api.outcome(second,{expectedStatus:"LOST",status:"OPEN"});
