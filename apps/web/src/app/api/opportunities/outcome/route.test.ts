@@ -23,3 +23,12 @@ it("only forwards predefined reasons on losses",async()=>{
  await send({...body,status:"LOST",lossReason:"PRICE"});
  expect(fetch).toHaveBeenCalledWith(expect.any(String),expect.objectContaining({body:JSON.stringify({status:"LOST",expectedStatus:"OPEN",lossReason:"PRICE"})}));
 });
+it("only accepts exact decimal amounts for wins",async()=>{
+ for(const wonValue of ["-1","1e2","10.009","1000000000000",1,null]){
+   expect((await send({...body,wonValue})).status).toBe(400);
+ }
+ expect((await send({...body,status:"LOST",wonValue:"1"})).status).toBe(400);
+ expect(fetch).not.toHaveBeenCalled();
+ await send({...body,wonValue:"10.09"});
+ expect(fetch).toHaveBeenCalledWith(expect.any(String),expect.objectContaining({body:JSON.stringify({status:"WON",expectedStatus:"OPEN",wonValue:"10.09"})}));
+});

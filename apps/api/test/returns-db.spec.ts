@@ -69,11 +69,15 @@ it.skipIf(!url)("persists one concurrent return, enforces tenant isolation and c
     expect((await owner.api.returns(second)).workload).toEqual({[rep.id]:{pending:1,overdue:1}});
     await rep.api.saveReturn(id,{expectedVersion:1,complete:true});
     await rep.api.saveReturn(id,{...input,expectedVersion:2});
-    await owner.api.outcome(id,{expectedStatus:"OPEN",status:"WON"});
+    await db.opportunity.update({where:{id},data:{knownValue:"999.99"}});
+    await owner.api.outcome(id,{expectedStatus:"OPEN",status:"WON",wonValue:"10.09"});
     expect((await rep.api.returns()).items).toHaveLength(0);
-    await db.opportunity.update({where:{id}, data:{knownValue:"10.09"}});
+    expect((await owner.api.results()).amount).toBe("10.09");
     expect(await owner.api.results()).toMatchObject({won:1,active:51,priced:1,amount:"10.09"});
     await owner.api.outcome(id,{expectedStatus:"WON",status:"OPEN"});
+    const reopened=await db.opportunity.findUniqueOrThrow({where:{id}});
+    expect(reopened.knownValue?.toFixed(2)).toBe("999.99");
+    expect(reopened.wonValue).toBeNull();
     expect(await owner.api.results()).toMatchObject({won:0,active:52,amount:null});
     expect(await owner.api.returns(id)).toMatchObject({items:[],version:5});
     await expect(owner.api.outcome(second,{expectedStatus:"OPEN",status:"LOST",lossReason:"private"})).rejects.toMatchObject({status:400});

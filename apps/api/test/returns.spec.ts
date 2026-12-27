@@ -98,5 +98,5 @@ it("increments on completion and outcome", async () => {
   await expect(f.controller.saveReturn(id, { ...complete, expectedVersion: 3 })).resolves.toEqual({ id, version: 4 });
   expect(f.opportunity.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: clear }));
   await f.controller.outcome(id, { expectedStatus: "OPEN", status: "WON" });
-  expect(f.opportunity.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({ data: { ...clear, status: "WON" } }));
+  expect(f.opportunity.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({ data: { ...clear, status: "WON", wonValue: null } }));
 });

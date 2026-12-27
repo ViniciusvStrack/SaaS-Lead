@@ -37,7 +37,7 @@ describe("POST /opportunities/:id/outcome", () => {
       await expect(f.submit({ expectedStatus, status })).resolves.toEqual({ id, status });
       expect(f.requireSession).toHaveBeenCalledWith("token");
       expect(f.permission).toHaveBeenCalledWith("message.approve", { organizationId, userId: "u", role: "AGENT" });
-      expect(f.updateMany).toHaveBeenCalledWith({ where: { id, organizationId, status: expectedStatus }, data: { status, followUpAt:null, followUpNote:null, followUpAssigneeId:null, followUpVersion:{increment:1} } });
+      expect(f.updateMany).toHaveBeenCalledWith({ where: { id, organizationId, status: expectedStatus }, data: { status, wonValue:null, followUpAt:null, followUpNote:null, followUpAssigneeId:null, followUpVersion:{increment:1} } });
       expect(f.create).toHaveBeenCalledWith({ data: {
         organizationId, opportunityId: id, type: "STATUS_CHANGED",
         metadata: { actorUserId: "u", previousStatus: expectedStatus, status },
@@ -47,7 +47,7 @@ describe("POST /opportunities/:id/outcome", () => {
 
   it("rejects invalid bodies and forbidden transitions before writing", async () => {
     const f = setup();
-    for (const body of [null, {}, { status: "WON" }, { ...win, knownValue: 100 }, { ...win, status: "OTHER" },
+    for (const body of [null, {}, { ...win,wonValue:"-1" }, { ...win,wonValue:"1.123" }, { ...win,wonValue:"1e6" }, { ...win,status:"LOST",wonValue:"1" }, { status: "WON" }, { ...win, knownValue: 100 }, { ...win, status: "OTHER" },
       { expectedStatus: "OTHER", status: "OPEN" }, { ...win, status: "OPEN" }, { ...win, expectedStatus: "WON" },
       { ...win, expectedStatus: "LOST" }, { expectedStatus: "WON", status: "LOST" }]) {
       await expect(f.submit(body)).rejects.toMatchObject({ status: 400 });

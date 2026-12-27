@@ -20,9 +20,9 @@ export function Results({ result }: { result: Report }) {
       <article><span>Taxa de ganho entre encerradas</span>
         <strong>{closed ? (won / closed).toLocaleString("pt-BR",{style:"percent", maximumFractionDigits:1}) : "Sem base"}</strong>
         <small>{won} ganhas · {lost} perdidas</small></article>
-      <article><span>Valor informado nas ganhas</span>
+      <article><span>Valor fechado pela equipe</span>
         <strong>{amount !== null ? currency(amount) : "Sem valor informado"}</strong>
-        <small>{priced} de {won} com valor válido. Recebimento e contribuição da Vitracy não verificados.</small></article>
+        <small>{priced} de {won} com valor de fechamento. Orçamentos excluídos. Recebimento e contribuição da Vitracy não verificados.</small></article>
       <article><span>Em aberto ou em andamento</span><strong>{active}</strong>
         <small>{overdue} com retorno vencido · {unscheduled} sem retorno marcado</small></article>
     </section>

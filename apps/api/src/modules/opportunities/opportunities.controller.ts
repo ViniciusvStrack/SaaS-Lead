@@ -66,8 +66,8 @@ export class OpportunitiesController {
     const [groups, amounts, overdue, unscheduled, review, losses] = await this.database.$transaction([
       totals,
       deals.aggregate({
-        where: { organizationId, status: "WON", knownValue: { gte: 0 } },
-        _sum: { knownValue: true }, _count: { knownValue: true },
+        where: { organizationId, status: "WON", wonValue: { gte: 0 } },
+        _sum: { wonValue: true }, _count: { wonValue: true },
       }),
       deals.count({ where: { ...active, followUpAt: { lt: now } } }),
       deals.count({ where: { ...active, followUpAt: null } }),
@@ -93,7 +93,7 @@ export class OpportunitiesController {
       lossReasons: Array.from(counts,([code,count])=>({code,count})).sort((a,b)=>b.count-a.count),
       total: groups.reduce((sum, row) => sum + row._count._all, 0),
       won: count("WON"), lost: count("LOST"), active: count("OPEN") + count("IN_PROGRESS"),
-      amount: amounts._sum.knownValue?.toFixed(2) ?? null, priced: amounts._count.knownValue,
+      amount: amounts._sum.wonValue?.toFixed(2) ?? null, priced: amounts._count.wonValue,
       overdue, unscheduled,
       review: review.map(row => ({
         id: row.id, contactName: row.conversation.contact.displayName,
@@ -216,11 +216,15 @@ export class OpportunitiesController {
     const context = await this.context(cookie);
     this.authorization.require("message.approve", context);
     const { organizationId, userId } = context;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["status","expectedStatus","lossReason"].includes(key)) ||
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["status","expectedStatus","lossReason","wonValue"].includes(key)) ||
         !("status" in body) || !("expectedStatus" in body)) {
       throw new BadRequestException("Expected status and expectedStatus");
     }
     const { status, expectedStatus } = body;
+    const wonValue = "wonValue" in body ? body.wonValue : undefined;
+    if (wonValue !== undefined && (status!=="WON" || typeof wonValue!=="string" || !/^\d{1,12}(\.\d{1,2})?$/.test(wonValue))) {
+      throw new BadRequestException("Invalid closed amount");
+    }
     const lossReason = "lossReason" in body ? body.lossReason : undefined;
     if (lossReason !== undefined && (status !== "LOST" || typeof lossReason !== "string" || !reasons.includes(lossReason))) {
       throw new BadRequestException("Invalid loss reason");
@@ -233,7 +237,7 @@ export class OpportunitiesController {
       const where = { id, organizationId };
       const changed = await tx.opportunity.updateMany({
         where: { ...where, status: expectedStatus },
-        data: { status, ...clearReturn },
+        data: { status, wonValue: typeof wonValue==="string" ? wonValue : null, ...clearReturn },
       });
       if (!changed.count) {
         const existing = await tx.opportunity.findFirst({ where, select: { id: true } });
@@ -243,7 +247,7 @@ export class OpportunitiesController {
       await tx.opportunityEvent.create({
         data: {
           organizationId, opportunityId: id, type: "STATUS_CHANGED",
-          metadata: { actorUserId: userId, previousStatus: expectedStatus, status, ...(typeof lossReason==="string" ? {lossReason} : {}) },
+          metadata: { actorUserId: userId, previousStatus: expectedStatus, status, ...(typeof wonValue==="string" ? {wonValue} : {}), ...(typeof lossReason==="string" ? {lossReason} : {}) },
         },
       });
       return { id, status };

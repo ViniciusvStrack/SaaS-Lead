@@ -374,6 +374,7 @@ model BillingEvent {
 }
 
 model Opportunity {
+  wonValue           Decimal?  @db.Decimal(14, 2)
   followUpAt         DateTime?
   followUpAssigneeId String?  @db.Uuid
   followUpNote       String?
