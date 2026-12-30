@@ -28,11 +28,15 @@ export class WebhookInbox {
         return { accepted: false, reason: "stale_or_future_event" };
       }
     }
-    let inserted = 0;
+    const pending: InboxEvent[] = [];
     for (const identity of identities) {
       const organizationId = await this.numbers.findOrganizationId(identity.phoneNumberId);
       if (!organizationId) return { accepted: false, reason: "unknown_phone_number" };
-      const result = await this.store.insert({ ...identity, organizationId, payload });
+      pending.push({ ...identity, organizationId });
+    }
+    let inserted = 0;
+    for (const event of pending) {
+      const result = await this.store.insert(event);
       if (result === "inserted") inserted += 1;
     }
     return { accepted: true, duplicate: inserted === 0 };
@@ -48,21 +52,35 @@ export class WebhookInbox {
   }
 }
 
-function extractIdentities(payload: unknown): Array<{ externalId: string; phoneNumberId: string; occurredAt?: Date }> {
-  if (!payload || typeof payload !== "object") return [];
-  const root = payload as { entry?: Array<{ id?: string; changes?: Array<{ value?: { metadata?: { phone_number_id?: string }; messages?: Array<{ id?: string; timestamp?: string }>; statuses?: Array<{ id?: string; timestamp?: string }> } }> }> };
-  const result: Array<{ externalId: string; phoneNumberId: string; occurredAt?: Date }> = [];
-  for (const entry of root.entry ?? []) for (const change of entry.changes ?? []) {
-    const value = change.value;
-    const phoneNumberId = value?.metadata?.phone_number_id;
-    if (!phoneNumberId) continue;
-    const items = [...(value.messages ?? []), ...(value.statuses ?? [])];
-    for (const item of items) {
-      if (!item.id) continue;
-      const timestamp = item.timestamp ? Number(item.timestamp) * 1000 : undefined;
-      result.push({ externalId: item.id, phoneNumberId, ...(timestamp && Number.isFinite(timestamp) ? { occurredAt: new Date(timestamp) } : {}) });
+function extractIdentities(payload: unknown): Omit<InboxEvent,"organizationId">[] {
+  type Item = {id?:string;from?:string;timestamp?:string};
+  type Value = {metadata?:{phone_number_id?:string}; contacts?:{wa_id?:string}[]; messages?:Item[]; statuses?:Item[]};
+  const root = payload as {entry?:{id?:string;changes?:{field?:string;value?:Value}[]}[]};
+  if (!Array.isArray(root?.entry)) return [];
+  const result: Omit<InboxEvent,"organizationId">[] = [];
+  for (const entry of root.entry) {
+    if(!Array.isArray(entry?.changes)) return [];
+    for(const change of entry.changes){
+      const value=change?.value;
+      const phoneNumberId=value?.metadata?.phone_number_id;
+      if(!value || typeof phoneNumberId!=="string" || !phoneNumberId) return [];
+      const {messages=[],statuses=[],contacts=[]}=value;
+      if(!Array.isArray(messages)||!Array.isArray(statuses)||!Array.isArray(contacts)) return [];
+      const envelope=(fields:Value)=>({entry:[{id:entry.id,changes:[{field:change.field,value:{metadata:value.metadata,...fields}}]}]});
+      for(const kind of ["messages","statuses"] as const){
+        for(const item of value[kind]??[]){
+          if(typeof item?.id!=="string" || !item.id) return [];
+          const time=item.timestamp===undefined?undefined:Number(item.timestamp)*1000;
+          if(time!==undefined && !Number.isFinite(new Date(time).getTime()))return [];
+          const sender=kind==="messages" && item.from ? contacts.find(c=>c?.wa_id===item.from):undefined;
+          result.push({externalId:item.id,phoneNumberId,
+            payload:envelope({[kind]:[item],...(sender?{contacts:[sender]}:{})}),
+            ...(time!==undefined?{occurredAt:new Date(time)}:{})});
+        }
+      }
+      if(!messages.length && !statuses.length && entry.id)
+        result.push({externalId:entry.id,phoneNumberId,payload:envelope({...value,contacts:[]})});
     }
-    if (!items.length && entry.id) result.push({ externalId: entry.id, phoneNumberId });
   }
   return result;
 }

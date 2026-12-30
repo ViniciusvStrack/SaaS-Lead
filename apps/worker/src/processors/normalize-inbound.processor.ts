@@ -1,3 +1,4 @@
+import { requestsStop } from "./stop-request.js";
 import type { ConversationSnapshot, InboundMessageEvent, OrganizationId, WebhookEventId } from "@saas-lead/contracts";
 
 import type { NormalizeWebhookJob } from "../queues/webhook-normalize.queue.js";
@@ -30,7 +31,7 @@ export interface ConversationStore {
 export class NormalizeInboundProcessor {
   constructor(private readonly store: ConversationStore, private readonly metrics: InboundProcessingMetrics = { increment: () => undefined }) {}
 
-  async process(job: NormalizeWebhookJob): Promise<ConversationSnapshot> {
+  async process(job: NormalizeWebhookJob): Promise<ConversationSnapshot & {skipAnalysis?:boolean}> {
     requireJobIdentity(job);
     this.metrics.increment("received", job.organizationId);
     const claimed = await this.store.markProcessing?.(job.webhookEventId, job.organizationId);
@@ -49,7 +50,7 @@ export class NormalizeInboundProcessor {
       occurredAt: webhook.occurredAt,
       });
       this.metrics.increment("processed", job.organizationId);
-      return snapshot;
+      return requestsStop(webhook.body) ? {...snapshot,skipAnalysis:true} : snapshot;
     } catch (error) {
       await this.store.markFailed?.(job.webhookEventId, job.organizationId);
       this.metrics.increment("failed", job.organizationId);

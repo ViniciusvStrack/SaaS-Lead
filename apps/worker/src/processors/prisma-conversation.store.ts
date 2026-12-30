@@ -5,6 +5,7 @@ import type { ConversationStore, StoredInboundWebhook } from "./normalize-inboun
 
 type MetaPayload = {
   entry?: Array<{ changes?: Array<{ value?: {
+    metadata?: {phone_number_id?:string};
     contacts?: Array<{ wa_id?: string; profile?: { name?: string } }>;
     messages?: Array<{ id?: string; from?: string; timestamp?: string; type?: string; text?: { body?: string } }>;
   } }> }>;
@@ -14,9 +15,9 @@ export class PrismaConversationStore implements ConversationStore {
   constructor(private readonly database: DatabaseClient) {}
 
   async loadWebhookForTenant(webhookEventId: string, organizationId: string): Promise<StoredInboundWebhook | undefined> {
-    const webhook = await this.database.webhookEvent.findFirst({ where: { id: webhookEventId, organizationId } });
+    const webhook = await this.database.webhookEvent.findFirst({ where: { id: webhookEventId, organizationId }, include:{number:{select:{externalNumberId:true}}} });
     if (!webhook) return undefined;
-    const parsed = parseInboundPayload(webhook.payload);
+    const parsed = parseInboundPayload(webhook.payload,webhook.externalId,webhook.number.externalNumberId);
     if (!parsed) throw new Error("Unsupported inbound webhook payload");
     await this.database.webhookEvent.update({ where: { id: webhook.id }, data: { attempts: { increment: 1 } } });
     return { id: webhook.id, organizationId: webhook.organizationId, phoneNumberId: webhook.numberId, senderId: parsed.senderId, ...(parsed.senderName ? { senderName: parsed.senderName } : {}), messageId: parsed.messageId, body: parsed.body, occurredAt: parsed.occurredAt };
@@ -72,15 +73,21 @@ export class PrismaConversationStore implements ConversationStore {
   }
 }
 
-function parseInboundPayload(payload: unknown) {
-  const value = (payload as MetaPayload)?.entry?.[0]?.changes?.[0]?.value;
-  const message = value?.messages?.[0];
-  const contact = value?.contacts?.[0];
-  const senderId = message?.from ?? contact?.wa_id;
-  const body = message?.type === "text" ? message.text?.body : undefined;
-  const timestamp = Number(message?.timestamp);
-  if (!message?.id || !senderId || !body || !Number.isFinite(timestamp)) return undefined;
-  return { messageId: message.id, senderId, senderName: contact?.profile?.name, body, occurredAt: new Date(timestamp * 1000) };
+function parseInboundPayload(payload: unknown, externalId:string, numberId:string) {
+  const entries=(payload as MetaPayload)?.entry ?? [];
+  for(const entry of entries) for(const change of entry.changes??[]){
+    const value=change.value;
+    if(!value || (value.metadata?.phone_number_id && value.metadata.phone_number_id!==numberId))continue;
+    const message=value.messages?.find(item=>item.id===externalId);
+    if(!message)continue;
+    const senderId=message.from;
+    const body=message.type==="text"?message.text?.body:undefined;
+    const occurredAt=new Date(Number(message.timestamp)*1000);
+    if(typeof senderId!=="string" || !senderId || typeof body!=="string" || !body || !Number.isFinite(occurredAt.getTime()))return undefined;
+    const contact=value.contacts?.find(item=>item.wa_id===senderId);
+    return {messageId:externalId,senderId,senderName:contact?.profile?.name,body,occurredAt};
+  }
+  return undefined;
 }
 
 function toSnapshot(conversation: { id: string; organizationId: string; contactId: string; lastMessageBody: string | null; lastMessageAt: Date | null }): ConversationSnapshot {

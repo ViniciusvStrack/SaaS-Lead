@@ -63,9 +63,9 @@ integration("PrismaConversationStore", () => {
     await database.opportunity.create({data:{...base,deduplicationKey:"won",status:"WON"}});
     const externalId=randomUUID();
     const stop=await database.webhookEvent.create({data:{organizationId,numberId,externalId,payload:{
-      entry:[{changes:[{value:{messages:[{id:externalId,from:"5511999999999",timestamp:"1790852410",type:"text",text:{body:"STOP"}}]}}]}]
+      entry:[{changes:[{value:{messages:[{id:"other",from:"another",timestamp:"1790852409",type:"text",text:{body:"Comprar"}},{id:externalId,from:"5511999999999",timestamp:"1790852390",type:"text",text:{body:"STOP"}}]}}]}]
     }}});
-    for(let i=0;i<2;i++) await processor.process({webhookEventId:stop.id,organizationId});
+    for(let i=0;i<2;i++) expect(await processor.process({webhookEventId:stop.id,organizationId})).toMatchObject({skipAnalysis:true,lastMessageBody:"Quero retomar a proposta"});
     expect(await database.consentRecord.count({where:{organizationId,status:"REVOKED"}})).toBe(1);
     expect(await database.opportunity.findUnique({where:{id:open.id}})).toMatchObject({status:"SUPPRESSED",followUpAt:null,followUpNote:null,followUpVersion:1});
     expect(await database.opportunityEvent.count({where:{organizationId,type:"CONTACT_OPTED_OUT"}})).toBe(1);

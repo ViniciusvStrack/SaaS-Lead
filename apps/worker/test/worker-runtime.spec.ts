@@ -153,6 +153,9 @@ describe("createWorkerHandlers", () => {
     await expect(handlers["webhook.normalize"]!({ webhookEventId: "webhook-1" })).rejects.toThrow();
     expect(received).toEqual([{ webhookEventId: "webhook-1", organizationId: "org-a" }]);
     expect(enqueued).toEqual([{ conversationId: "conversation-1", organizationId: "org-a", sourceWebhookEventId: "webhook-1" }]);
+    snapshot.lastMessageBody="STOP";
+    await handlers["webhook.normalize"]!({webhookEventId:"webhook-2",organizationId:"org-a"});
+    expect(enqueued).toHaveLength(1);
     expect(analyses).toEqual([{ conversationId: "conversation-1", organizationId: "org-a", sourceWebhookEventId: "webhook-1" }]);
     expect(scheduled).toEqual([{ job: { conversationId: "conversation-1", organizationId: "org-a", sourceWebhookEventId: "webhook-1" }, dueAt: new Date("2026-10-01T16:00:00.000Z") }]);
   });

@@ -51,3 +51,20 @@ describe("Meta webhook inbox", () => {
     expect(store.events.size).toBe(0);
   });
 });
+it("isolates each message, contact and number before storage",async()=>{
+  const store=new InMemoryInboxStore();
+  const change=(phone_number_id:string,id:string)=>({value:{metadata:{phone_number_id},
+    contacts:[{wa_id:"A",profile:{name:"Alice"}},{wa_id:"B",profile:{name:"Bruno"}}],
+    messages:[{id,from:id,text:{body:id==="A"?"Comprar":"STOP"}}]}});
+  const batch=Buffer.from(JSON.stringify({entry:[{changes:[change("one","A"),change("two","B")]}]}));
+  const incomplete=new WebhookInbox(secret,new InMemoryNumberDirectory({one:"first"}),store);
+  expect((await incomplete.accept(batch,sign(batch))).accepted).toBe(false);
+  expect(store.events.size).toBe(0);
+  const inbox=new WebhookInbox(secret,new InMemoryNumberDirectory({one:"first",two:"second"}),store);
+  await inbox.accept(batch,sign(batch));
+  const event=store.events.get("B");
+  expect(event?.organizationId).toBe("second");
+  expect(JSON.stringify(event?.payload)).toContain("Bruno");
+  expect(JSON.stringify(event?.payload)).not.toMatch(/Alice|Comprar/);
+  expect(JSON.stringify(store.events.get("A")?.payload)).not.toMatch(/Bruno|STOP/);
+});

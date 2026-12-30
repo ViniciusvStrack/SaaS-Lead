@@ -1,3 +1,4 @@
+import { requestsStop } from "./processors/stop-request.js";
 import { z } from "zod";
 import type { NormalizeInboundProcessor } from "./processors/normalize-inbound.processor.js";
 import type { PrismaAnalysisRuntime } from "./processors/prisma-analysis.runtime.js";
@@ -17,6 +18,7 @@ export function createWorkerHandlers(normalize: Pick<NormalizeInboundProcessor, 
       const job = normalizeJobSchema.parse(data);
       requireJobIdentity(job);
       const snapshot = await normalize.process(job);
+      if (snapshot.skipAnalysis || requestsStop(snapshot.lastMessageBody)) return snapshot;
       await analysisQueue.add({ organizationId: snapshot.organizationId, conversationId: snapshot.conversationId, sourceWebhookEventId: job.webhookEventId });
       return snapshot;
     },
